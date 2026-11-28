@@ -66,7 +66,7 @@ const v = current.replace(/\./g, '\\.')
 replaceOnce('src-tauri/tauri.conf.json', new RegExp(`"version": "${v}"`), `"version": "${next}"`)
 replaceOnce('src-tauri/Cargo.toml', new RegExp(`^version = "${v}"`, 'm'), `version = "${next}"`)
 replaceOnce('cli/Cargo.toml', new RegExp(`^version = "${v}"`, 'm'), `version = "${next}"`)
-for (const [lock, name] of [['src-tauri/Cargo.lock', 'meowny-desktop'], ['cli/Cargo.lock', 'meowny-desktop'], ['cli/Cargo.lock', 'meowny-cli']]) {
+for (const [lock, name] of [['src-tauri/Cargo.lock', 'meowny-desktop'], ['cli/Cargo.lock', 'meowny-desktop'], ['cli/Cargo.lock', 'meowny-cli'], ['selfhost/Cargo.lock', 'meowny-desktop']]) {
   replaceOnce(lock, new RegExp(`(name = "${name}"\\nversion = )"${v}"`), `$1"${next}"`)
 }
 console.log(`release: ${current} -> ${next}`)
@@ -79,7 +79,7 @@ run('cargo', ['test', '--test', 'docs'], {
 })
 run('node', ['docs/site/build.mjs', '--check'])
 
-run('git', ['add', '-A', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock', 'cli/Cargo.toml', 'cli/Cargo.lock', 'docs/site/commands.json', 'docs/site/examples.json'])
+run('git', ['add', '-A', 'src-tauri/tauri.conf.json', 'src-tauri/Cargo.toml', 'src-tauri/Cargo.lock', 'cli/Cargo.toml', 'cli/Cargo.lock', 'selfhost/Cargo.lock', 'docs/site/commands.json', 'docs/site/examples.json'])
 run('git', ['commit', '-q', '-m', `chore: release v${next}`])
 run('git', ['tag', '-a', `v${next}`, '-m', `meowNY ${next}`])
 console.log(`release: committed and tagged v${next}. To build and publish it:\n\n  git push origin main v${next}\n`)

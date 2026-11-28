@@ -522,8 +522,11 @@ fn a_phone_with_data_from_another_desktop_is_turned_down_and_the_desktop_keeps_n
 
 // --- the same thing changed on both devices -----------------------------------------------------------------------------
 
+/// Long enough that a change after it is stamped later than the sync before it. The time of a sync is Rust's clock, but the stamps
+/// are SQLite's 'now', which on Windows moves in steps of about 15 ms, so a shorter pause there could stamp a change no later than
+/// the sync and it would not count as changed since.
 pub(super) fn pause() {
-    thread::sleep(Duration::from_millis(5));
+    thread::sleep(Duration::from_millis(20));
 }
 
 fn set_amount(db: &LocalDb, name: &str, minor: i64) {
