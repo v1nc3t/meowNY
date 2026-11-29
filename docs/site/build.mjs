@@ -28,8 +28,11 @@ export const inputs = () => ({ commands: readJson('commands.json'), examples: re
 /** The screenshots whose two files (light and dark) are both in docs/site/images/. */
 export const images = () => new Set(Object.keys(SHOTS).filter((name) => shotFiles(name).every((f) => existsSync(join(here, 'images', f)))))
 
+/** The install scripts, served from the site so the one line on the landing page can fetch them: site file to source. */
+export const SCRIPTS = { 'install.sh': '../../scripts/install.sh', 'install.ps1': '../../scripts/install.ps1' }
+
 /** Files on the site that are not pages. */
-const OTHER_FILES = ['style.css', 'CLI.md', 'favicon.svg']
+const OTHER_FILES = ['style.css', 'CLI.md', 'favicon.svg', ...Object.keys(SCRIPTS)]
 
 const idsOf = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])
 
@@ -95,6 +98,7 @@ export function build(data = inputs(), shots = images()) {
   ]
   const tokens = readFileSync(join(here, '../../ui/src/styles/tokens.css'), 'utf8').replace(/@font-face\s*\{[^}]*\}/g, '')
   const css = tokens + '\n' + readFileSync(join(here, 'site.css'), 'utf8')
+  for (const [file, source] of Object.entries(SCRIPTS)) if (!existsSync(join(here, source))) problems.push(`${file}: ${source} is missing`)
   return { page, html, pages, shots, markdown: toMarkdown(page), css, problems }
 }
 
@@ -121,13 +125,14 @@ function main() {
   writeFileSync(join(site, 'style.css'), built.css)
   writeFileSync(join(site, 'CLI.md'), built.markdown)
   copyFileSync(join(here, '../../ui/public/favicon.svg'), join(site, 'favicon.svg'))
+  for (const [file, source] of Object.entries(SCRIPTS)) copyFileSync(join(here, source), join(site, file))
   if (built.shots.size) {
     mkdirSync(join(site, 'images'), { recursive: true })
     for (const name of built.shots) for (const f of shotFiles(name)) copyFileSync(join(here, 'images', f), join(site, 'images', f))
   }
   // The pages are plain files; GitHub must not run them through Jekyll.
   writeFileSync(join(site, '.nojekyll'), '')
-  console.log(`docs: wrote docs/site/_site/ (${[...Object.keys(built.pages), 'CLI.md'].join(', ')})`)
+  console.log(`docs: wrote docs/site/_site/ (${[...Object.keys(built.pages), 'CLI.md', ...Object.keys(SCRIPTS)].join(', ')})`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main()

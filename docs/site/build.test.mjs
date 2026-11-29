@@ -8,11 +8,11 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { build, inputs, lint, lintLinks, lintPage } from './build.mjs'
+import { build, inputs, lint, lintLinks, lintPage, SCRIPTS } from './build.mjs'
 import { buildPage } from './content.mjs'
 import { buildGuide } from './guide.mjs'
 import { landingHtml, SHOTS } from './landing.mjs'
-import { escapeHtml, inlineHtml, PAGES, safeLink, toHtml, toMarkdown } from './render.mjs'
+import { escapeHtml, INSTALL, inlineHtml, PAGES, safeLink, SITE, toHtml, toMarkdown } from './render.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fresh = () => structuredClone(inputs())
@@ -159,6 +159,21 @@ test('the site has the landing page, the guide and the command line reference, e
     assert.ok(page.includes(`href="${file}" aria-current="page"`), `${file} marks itself`)
   }
   assert.ok(pages['index.html'].includes('href="guide.html"') && pages['index.html'].includes('href="cli.html"'), 'the landing page leads to the docs')
+})
+
+test('the landing page shows the one line that installs meowNY, for Linux and for Windows, and the site serves its scripts', () => {
+  const { pages, problems } = build()
+  const landing = pages['index.html']
+  assert.ok(landing.includes('id="install"'), 'the install box, which the header button points at')
+  for (const line of Object.values(INSTALL)) assert.ok(landing.includes(`<code>${escapeHtml(line)}</code>`), line)
+  assert.ok(landing.includes('<input type="radio" name="os" id="os-linux" checked>'), 'Linux is the tab shown first')
+  // The lines fetch scripts that the build puts on the site, from this repository's scripts/.
+  for (const file of Object.keys(SCRIPTS)) {
+    assert.ok(Object.values(INSTALL).some((line) => line.includes(`${SITE}/${file}`)), `a line fetches ${file}`)
+    assert.ok(readFileSync(join(here, SCRIPTS[file]), 'utf8').includes(`${SITE}/${file}`), `${file} names the line that fetches it`)
+  }
+  assert.deepEqual(problems, [])
+  assert.ok(pages['guide.html'].includes(escapeHtml(INSTALL.linux)) && pages['guide.html'].includes(escapeHtml(INSTALL.windows)), 'the guide has both lines too')
 })
 
 test('a link to another page, or to a place on it, must exist', () => {

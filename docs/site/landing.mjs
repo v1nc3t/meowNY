@@ -1,15 +1,18 @@
-// The landing page: what meowNY is, in one screen, with links into the guide and the command line reference.
+// The landing page, kept simple: a headline, the one line that installs meowNY (a tab for Linux and one for Windows, with
+// no script: two radio buttons pick which line shows), a card per system, the dashboard, and what it does.
 //
 // Screenshots: shots.mjs; one whose files are not in docs/site/images/ yet shows as an empty frame.
 
 import { readFileSync } from 'node:fs'
-import { escapeHtml, REPO, shell, SPONSOR } from './render.mjs'
+import { escapeHtml, INSTALL, REPO, shell, SPONSOR } from './render.mjs'
 import { SHOTS, shot } from './shots.mjs'
 
 export { SHOTS }
 
 /** The app's version, from the one place it is set (scripts/release.mjs changes it). */
 const VERSION = JSON.parse(readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8')).version
+
+const RELEASES = `${REPO}/releases/latest`
 
 /** What it does: a name, a line, and where the guide says more. */
 const FEATURES = [
@@ -26,29 +29,59 @@ const FEATURES = [
   ['AI agents, if you want', 'An assistant can add and sort your expenses through the command line. Off until you turn it on.', 'cli.html#quick-start'],
 ]
 
+/** One card per system: what it runs on, its name, and how to get it. */
+const PLATFORMS = [
+  ['any distro, x86_64', 'linux', [['one-line install', '#install'], ['.deb or AppImage', RELEASES]]],
+  ['windows 10 and 11', 'windows', [['one-line install', '#install'], ['download the setup', RELEASES]]],
+  ['android 7 and newer', 'android', [['download the apk', RELEASES], ['pair with your computer', 'guide.html#phone']]],
+  ['docker, in a browser', 'your server', [['docker compose up -d', `${REPO}/blob/main/docs/self-host.md`]]],
+]
+
+/** The install box: a tab per system, each with its one line. A click on the line selects all of it, ready to copy. */
+function installHtml() {
+  const tabs = [
+    ['linux', 'linux', '$', INSTALL.linux],
+    ['windows', 'windows', 'PS>', INSTALL.windows],
+  ]
+  const inputs = tabs.map(([id, label], i) => `<input type="radio" name="os" id="os-${id}"${i === 0 ? ' checked' : ''}><label for="os-${id}">${label}</label>`).join('')
+  const lines = tabs
+    .map(([id, , prompt, line]) => `<pre class="line line-${id}"><span class="prompt" aria-hidden="true">${escapeHtml(prompt)}</span><code>${escapeHtml(line)}</code></pre>`)
+    .join('')
+  return `<section class="install" id="install" aria-labelledby="install-title">
+<p class="eyebrow" id="install-title">install via terminal</p>
+<div class="term"><div class="tabs">${inputs}</div>${lines}</div>
+<p class="small">Paste it in a terminal (on Windows, in PowerShell). It installs meowNY, or updates it to the latest release when it is already there. Every download is checked against the release's checksums. <a href="${REPO}/tree/main/scripts">Read the scripts</a>.</p>
+</section>`
+}
+
 /** The landing page. `images` holds the names of the screenshots that exist. */
 export function landingHtml({ images = new Set() } = {}) {
-  const features = FEATURES.map(([title, text, href]) => `<li><a href="${href}">${escapeHtml(title)}</a><span>${escapeHtml(text)}</span></li>`).join('\n')
+  const features = FEATURES.map(
+    ([title, text, href], i) => `<li><span class="num">#${String(i + 1).padStart(2, '0')}</span><a href="${href}">${escapeHtml(title)}</a><span>${escapeHtml(text)}</span></li>`,
+  ).join('\n')
+  const platforms = PLATFORMS.map(
+    ([caption, name, links]) =>
+      `<li><span class="eyebrow">${escapeHtml(caption)}</span><h3>${escapeHtml(name)}</h3>${links.map(([text, href], i) => `<a${i === 0 ? ' class="btn"' : ''} href="${href}">${escapeHtml(text)}</a>`).join('')}</li>`,
+  ).join('\n')
 
   const body = `<header class="hero" id="top">
-<h1>meowNY</h1>
-<p class="lead">A budget app that keeps your money data on your own computer and phone, encrypted. No server, no account, no telemetry.</p>
-<p class="actions"><a class="btn" href="${REPO}/releases/latest">download</a><a href="guide.html">read the guide</a><a href="cli.html">command line</a></p>
-<p class="small">pre-release ${VERSION}: Linux, Windows and Android.</p>
+<p class="eyebrow">pre-release ${VERSION} · linux · windows · android</p>
+<h1>Your budget, on your own devices.</h1>
+<p class="lead">meowNY keeps your money data on your own computer and phone, encrypted. No server, no account, no telemetry.</p>
+${installHtml()}
+<p class="actions"><a class="btn" href="${RELEASES}">download</a><a href="guide.html">read the guide</a><a href="cli.html">command line</a></p>
 </header>
 ${shot('dashboard', images, { eager: true })}
+<section class="doc" id="downloads"><h2>get meowNY</h2>
+<ul class="cards">
+${platforms}
+</ul>
+<p class="small">iPhone and Mac are not available yet: <a href="#support">help make it happen</a>. Step by step, and how to update: <a href="guide.html#install">install</a>. To build it yourself: <a href="develop.html">develop</a>.</p>
+</section>
 <section class="doc" id="features"><h2>features</h2>
 <ul class="features">
 ${features}
 </ul>
-</section>
-<section class="doc" id="start"><h2>get started</h2>
-<ol>
-<li>Download meowNY for Linux, Windows or Android from <a href="${REPO}/releases/latest">the latest release</a>.</li>
-<li>Install it: <a href="guide.html#install">step by step</a>.</li>
-<li>Open it and press <strong>get started</strong>.</li>
-</ol>
-<p>iPhone and Mac are not available yet: <a href="#support">help make it happen</a>. To build it yourself: <a href="develop.html">develop</a>.</p>
 </section>
 <section class="doc" id="support"><h2>support meowNY</h2>
 <p>meowNY is free and stays free. The App Store and Google Play need paid developer accounts. <a href="${SPONSOR}">Support on Ko-fi</a> goes toward publishing it there.</p>

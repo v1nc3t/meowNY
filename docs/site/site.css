@@ -102,7 +102,18 @@ a:hover {
 .nav-item {
   padding: 0.5rem 0;
   color: var(--muted-foreground);
+  letter-spacing: 0.06em;
   text-decoration: none;
+  text-transform: uppercase;
+}
+
+.top nav {
+  align-items: center;
+}
+
+.top nav .btn {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .nav-item:hover {
@@ -131,7 +142,7 @@ main {
   max-width: none;
 }
 
-.wide main > :not(figure, #features) {
+.wide main > :not(figure, #features, #downloads) {
   max-width: var(--measure);
 }
 
@@ -344,17 +355,17 @@ main ol > li::marker {
 }
 
 /* Bullets: a small square marker. */
-main ul:not(.features) {
+main ul:not(.features, .cards) {
   padding: 0;
   list-style: none;
 }
 
-main ul:not(.features) > li {
+main ul:not(.features, .cards) > li {
   position: relative;
   padding-left: 1.25rem;
 }
 
-main ul:not(.features) > li::before {
+main ul:not(.features, .cards) > li::before {
   content: '';
   position: absolute;
   left: 0.125rem;
@@ -604,6 +615,172 @@ ul.features {
 
 .features span {
   color: var(--muted-foreground);
+}
+
+.features .num,
+.eyebrow {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The landing page's headline: big, in the pixel font, like a poster. */
+.wide .hero {
+  padding: clamp(1rem, 4vw, 3rem) 0 1rem;
+}
+
+.wide .hero h1 {
+  margin: 0.5rem 0 1.25rem;
+  font-size: clamp(2.0625rem, 1rem + 5vw, 4.125rem);
+  line-height: 1.05;
+}
+
+.wide .hero .lead {
+  max-width: 34rem;
+  font-size: 0.9375rem;
+}
+
+.wide .hero .actions {
+  margin-top: 1.5rem;
+}
+
+/* The install box: a terminal, dark in both themes, with a tab per system. Two radio buttons (no script) pick the line. */
+.install {
+  margin: 2rem 0 0;
+}
+
+.install .eyebrow {
+  margin: 0 0 0.5rem;
+}
+
+.term {
+  --term-bg: #0a0a0a;
+  --term-bar: #1a1a1a;
+  --term-fg: #fafafa;
+  --term-dim: #9a9a9a;
+  border: var(--hairline) solid #2e2e2e;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  box-shadow: var(--shadow-lg);
+}
+
+.tabs {
+  display: flex;
+  border-bottom: var(--hairline) solid #2e2e2e;
+  background: var(--term-bar);
+}
+
+.tabs input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tabs label {
+  padding: 0.5rem 1.25rem;
+  color: var(--term-dim);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.tabs label:hover {
+  color: var(--term-fg);
+}
+
+.tabs input:checked + label {
+  background: var(--term-bg);
+  color: var(--term-fg);
+  box-shadow: inset 0 calc(var(--hairline-2) * -1) 0 #22c55e;
+}
+
+.tabs input:focus-visible + label {
+  outline: var(--hairline-2) solid #22c55e;
+  outline-offset: calc(var(--hairline-2) * -1);
+}
+
+.term .line {
+  display: none;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.term:has(#os-linux:checked) .line-linux,
+.term:has(#os-windows:checked) .line-windows {
+  display: flex;
+}
+
+.term .prompt {
+  color: #22c55e;
+  user-select: none;
+}
+
+/* One click selects the whole line, ready to copy. */
+.term code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  white-space: pre;
+  user-select: all;
+}
+
+.install .small {
+  max-width: 40rem;
+  margin-top: 1.25rem;
+}
+
+/* A card per system: what it runs on, its name, and how to get it. */
+ul.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1.25rem;
+  border: var(--hairline) solid var(--border);
+  background: var(--card);
+}
+
+.cards li + li {
+  margin-top: 0;
+}
+
+.cards h3 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-pixel);
+  font-size: 1.375rem;
+  font-weight: 400;
+}
+
+.cards a:not(.btn) {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+/* The landing page's section titles: a dashed rule under them. */
+.wide h2 {
+  width: 100%;
+  border-bottom: var(--hairline) dashed var(--border);
+}
+
+.wide h2:not(:has(.anchor)) {
+  background: none;
+  color: var(--foreground);
 }
 
 /* ---- screenshots: at their own shape, never wider than the column, in a hairline frame ---- */

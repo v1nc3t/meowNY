@@ -41,6 +41,20 @@ meowNY is a local-first budget app for your computer and your phone. It is a [Ta
 
 ## Install
 
+One line installs meowNY, or updates it to the latest release (it checks every download against the release's checksums):
+
+```sh
+# Linux (and Git Bash on Windows)
+curl -fsSL https://v1nc3t.github.io/meowNY/install.sh | sh
+```
+
+```powershell
+# Windows, in PowerShell
+irm https://v1nc3t.github.io/meowNY/install.ps1 | iex
+```
+
+Or by hand:
+
 1. Download the build for your system from the [releases page](https://github.com/v1nc3t/meowNY/releases/latest): Linux (`.deb`, AppImage), Windows or Android.
 2. Install it: [step by step](https://v1nc3t.github.io/meowNY/guide.html#install).
 3. Open meowNY and press **get started**.

@@ -11,6 +11,13 @@
 import { readFileSync } from 'node:fs'
 
 export const REPO = 'https://github.com/v1nc3t/meowNY'
+/** The website (GitHub Pages). The install scripts are served from it: scripts/install.sh and scripts/install.ps1. */
+export const SITE = 'https://v1nc3t.github.io/meowNY'
+/** The one line that installs meowNY, or updates it: for a Linux (or Git Bash) terminal, and for PowerShell. */
+export const INSTALL = {
+  linux: `curl -fsSL ${SITE}/install.sh | sh`,
+  windows: `irm ${SITE}/install.ps1 | iex`,
+}
 /** Where people can support the project; the money goes toward the App Store and Google Play. */
 export const SPONSOR = 'https://ko-fi.com/v1nc3t'
 
@@ -161,6 +168,7 @@ export function shell({ file, title, description, toc = [], body, wide = false }
 <a class="brand" href="index.html">${LOGO}<span>meowny</span></a>
 <nav aria-label="Pages">
 ${pages}
+<a class="btn" href="index.html#install">install</a>
 </nav>
 </header>
 <div class="page${wide ? ' wide' : ''}">
