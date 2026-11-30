@@ -2390,7 +2390,7 @@ dependencies = [
 
 [[package]]
 name = "meowny-desktop"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "argon2",
  "chacha20poly1305",
