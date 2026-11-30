@@ -28,8 +28,8 @@ export const inputs = () => ({ commands: readJson('commands.json'), examples: re
 /** The screenshots whose two files (light and dark) are both in docs/site/images/. */
 export const images = () => new Set(Object.keys(SHOTS).filter((name) => shotFiles(name).every((f) => existsSync(join(here, 'images', f)))))
 
-/** The install scripts, served from the site so the one line on the landing page can fetch them: site file to source. */
-export const SCRIPTS = { 'install.sh': '../../scripts/install.sh', 'install.ps1': '../../scripts/install.ps1' }
+/** The install and uninstall scripts, served from the site so the one-line commands can fetch them: site file to source. */
+export const SCRIPTS = Object.fromEntries(['install.sh', 'install.ps1', 'uninstall.sh', 'uninstall.ps1'].map((f) => [f, `../../scripts/${f}`]))
 
 /** Files on the site that are not pages. */
 const OTHER_FILES = ['style.css', 'CLI.md', 'favicon.svg', ...Object.keys(SCRIPTS)]

@@ -53,6 +53,20 @@ curl -fsSL https://v1nc3t.github.io/meowNY/install.sh | sh
 irm https://v1nc3t.github.io/meowNY/install.ps1 | iex
 ```
 
+It only installs the app. The first time meowNY opens, it walks you through the setup and you choose your own passphrase.
+
+To remove meowNY and **all of its data** (it asks you to type DELETE first; this cannot be undone):
+
+```sh
+# Linux
+curl -fsSL https://v1nc3t.github.io/meowNY/uninstall.sh | sh
+```
+
+```powershell
+# Windows, in PowerShell
+irm https://v1nc3t.github.io/meowNY/uninstall.ps1 | iex
+```
+
 Or by hand:
 
 1. Download the build for your system from the [releases page](https://github.com/v1nc3t/meowNY/releases/latest): Linux (`.deb`, AppImage), Windows or Android.

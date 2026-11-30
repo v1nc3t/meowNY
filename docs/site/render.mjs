@@ -11,12 +11,17 @@
 import { readFileSync } from 'node:fs'
 
 export const REPO = 'https://github.com/v1nc3t/meowNY'
-/** The website (GitHub Pages). The install scripts are served from it: scripts/install.sh and scripts/install.ps1. */
+/** The website (GitHub Pages). The install and uninstall scripts in scripts/ are served from it. */
 export const SITE = 'https://v1nc3t.github.io/meowNY'
 /** The one line that installs meowNY, or updates it: for a Linux (or Git Bash) terminal, and for PowerShell. */
 export const INSTALL = {
   linux: `curl -fsSL ${SITE}/install.sh | sh`,
   windows: `irm ${SITE}/install.ps1 | iex`,
+}
+/** The one line that removes meowNY and all of its data. */
+export const UNINSTALL = {
+  linux: `curl -fsSL ${SITE}/uninstall.sh | sh`,
+  windows: `irm ${SITE}/uninstall.ps1 | iex`,
 }
 /** Where people can support the project; the money goes toward the App Store and Google Play. */
 export const SPONSOR = 'https://ko-fi.com/v1nc3t'

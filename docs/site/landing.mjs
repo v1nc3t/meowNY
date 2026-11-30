@@ -76,7 +76,7 @@ ${shot('dashboard', images, { eager: true })}
 <ul class="cards">
 ${platforms}
 </ul>
-<p class="small">iPhone and Mac are not available yet: <a href="#support">help make it happen</a>. Step by step, and how to update: <a href="guide.html#install">install</a>. To build it yourself: <a href="develop.html">develop</a>.</p>
+<p class="small">iPhone and Mac are not available yet: <a href="#support">help make it happen</a>. Step by step, and how to update: <a href="guide.html#install">install</a>. To remove it with all its data: <a href="guide.html#uninstall">uninstall</a>. To build it yourself: <a href="develop.html">develop</a>.</p>
 </section>
 <section class="doc" id="features"><h2>features</h2>
 <ul class="features">

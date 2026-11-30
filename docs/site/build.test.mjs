@@ -12,7 +12,7 @@ import { build, inputs, lint, lintLinks, lintPage, SCRIPTS } from './build.mjs'
 import { buildPage } from './content.mjs'
 import { buildGuide } from './guide.mjs'
 import { landingHtml, SHOTS } from './landing.mjs'
-import { escapeHtml, INSTALL, inlineHtml, PAGES, safeLink, SITE, toHtml, toMarkdown } from './render.mjs'
+import { escapeHtml, INSTALL, inlineHtml, UNINSTALL, PAGES, safeLink, SITE, toHtml, toMarkdown } from './render.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fresh = () => structuredClone(inputs())
@@ -169,11 +169,11 @@ test('the landing page shows the one line that installs meowNY, for Linux and fo
   assert.ok(landing.includes('<input type="radio" name="os" id="os-linux" checked>'), 'Linux is the tab shown first')
   // The lines fetch scripts that the build puts on the site, from this repository's scripts/.
   for (const file of Object.keys(SCRIPTS)) {
-    assert.ok(Object.values(INSTALL).some((line) => line.includes(`${SITE}/${file}`)), `a line fetches ${file}`)
+    assert.ok([...Object.values(INSTALL), ...Object.values(UNINSTALL)].some((line) => line.includes(`${SITE}/${file}`)), `a line fetches ${file}`)
     assert.ok(readFileSync(join(here, SCRIPTS[file]), 'utf8').includes(`${SITE}/${file}`), `${file} names the line that fetches it`)
   }
   assert.deepEqual(problems, [])
-  assert.ok(pages['guide.html'].includes(escapeHtml(INSTALL.linux)) && pages['guide.html'].includes(escapeHtml(INSTALL.windows)), 'the guide has both lines too')
+  for (const line of [...Object.values(INSTALL), ...Object.values(UNINSTALL)]) assert.ok(pages['guide.html'].includes(escapeHtml(line)), `the guide has ${line}`)
 })
 
 test('a link to another page, or to a place on it, must exist', () => {

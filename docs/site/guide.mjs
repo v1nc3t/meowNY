@@ -5,7 +5,7 @@
 // This page is the user documentation; there is no Markdown copy of it. How sync, documents, debts, accounts, stashes, loans
 // and deposits are built is in the design notes in docs/.
 
-import { INSTALL, REPO, SPONSOR } from './render.mjs'
+import { INSTALL, REPO, SPONSOR, UNINSTALL } from './render.mjs'
 import { gallery } from './shots.mjs'
 
 const doc = (name) => `${REPO}/blob/main/docs/${name}`
@@ -35,7 +35,8 @@ const SECTIONS = [
       { t: 'p', text: 'The quickest way, on Linux and Windows: paste one line in a terminal. It installs meowNY, or updates it when it is already there, and checks every download against the release\'s checksums.' },
       { t: 'code', label: 'Linux (and Git Bash on Windows)', text: '$ ' + INSTALL.linux },
       { t: 'code', label: 'Windows, in PowerShell', text: 'PS> ' + INSTALL.windows },
-      { t: 'p', text: 'On Debian, Ubuntu and the like it installs the `.deb` with `apt` (it asks for your password). On other Linux it puts the AppImage in `~/.local/share/meowny` and `meowny` in `~/.local/bin`. On Windows it runs the setup and puts `meowny` in `%LOCALAPPDATA%\\meowNY\\bin`, on your PATH.' },
+      { t: 'p', text: 'It only installs the app: no data, no account, no passphrase. The first time meowNY opens, it walks you through the setup ([first run](#first-run)) and you choose your own passphrase.' },
+      { t: 'p', text: 'On Debian, Ubuntu and the like it installs the `.deb` with `apt`, so `sudo` asks for your computer\'s password. That password is only for `apt`: meowNY never uses it. To install without `sudo`, in your home folder, run it with `MEOWNY_APPIMAGE=1` in front of `sh`. On other Linux it puts the AppImage in `~/.local/share/meowny` and `meowny` in `~/.local/bin`. On Windows it runs the setup and puts `meowny` in `%LOCALAPPDATA%\\meowNY\\bin`, on your PATH.' },
       { t: 'p', text: `Or by hand: every download is on [the latest release](${RELEASES}). Pick your system.` },
       { t: 'p', text: '**Linux** (Ubuntu, Debian and the like)' },
       {
@@ -89,6 +90,12 @@ const SECTIONS = [
       },
       { t: 'p', text: 'On Linux and Windows the install line updates too: run it again ([install](#install)).' },
       { t: 'p', text: 'meowNY never looks for updates by itself. On Android, [Obtainium](https://github.com/ImranR98/Obtainium) can fetch them.' },
+      { t: 'h3', id: 'uninstall', text: 'Uninstall' },
+      { t: 'p', text: 'One line removes meowNY and all of its data from a computer: the app, the `meowny` command line and its token, the data folder (records, documents, settings) and the key in the system keychain.' },
+      { t: 'code', label: 'Linux', text: '$ ' + UNINSTALL.linux },
+      { t: 'code', label: 'Windows, in PowerShell', text: 'PS> ' + UNINSTALL.windows },
+      { t: 'note', kind: 'warn', text: '**This cannot be undone.** It asks you to type DELETE first. If you may want the data again, make a backup before ([make a backup](#make-backup)). Data synced to a phone stays on the phone.' },
+      { t: 'p', text: 'Reinstalling after an uninstall starts fresh, with the first-run setup. Without uninstalling, a new install opens the data that is already there.' },
       { t: 'h3', id: 'first-run', text: 'First run' },
       {
         t: 'ol',

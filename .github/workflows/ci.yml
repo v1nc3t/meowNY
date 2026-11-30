@@ -27,7 +27,7 @@ env:
   NDK_VERSION: 27.2.12479018
 
 jobs:
-  # The quick checks, no Rust: the UI, the website, the list of network call sites, the Android hardening script.
+  # The quick checks, no Rust: the UI, the website, the list of network call sites, the Android hardening script, the uninstall script.
   checks:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
@@ -60,6 +60,9 @@ jobs:
 
       - name: Android hardening script tests
         run: python3 scripts/android-patch.test.py
+
+      - name: Uninstall script tests
+        run: sh scripts/uninstall.test.sh
 
   # The Rust tests (app and command line) and a debug build. Pull requests build on Linux only (a few minutes); macOS and
   # Windows are slower (OpenSSL is compiled from source, about 10 minutes on Windows), so they run when code reaches main.

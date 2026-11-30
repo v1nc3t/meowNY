@@ -3,35 +3,48 @@
 #
 #   curl -fsSL https://v1nc3t.github.io/meowNY/install.sh | sh
 #
+# It installs the app and nothing else: it makes no data, no account and no passphrase. The first time meowNY opens, it walks
+# you through the setup and you choose your own passphrase there.
+#
 # Linux (x86_64): on Debian, Ubuntu and their relatives it installs the .deb with apt (the app, and `meowny` on the PATH);
 # anywhere else it puts the AppImage and the command line in ~/.local. Windows (Git Bash, MSYS2, Cygwin): it runs the
 # setup and puts `meowny` in %LOCALAPPDATA%\meowNY\bin. From PowerShell use install.ps1 instead.
-# Every download is checked against the release's SHA256SUMS before it is used.
+# Every download is checked against the release's SHA256SUMS before it is used. To remove it all: uninstall.sh.
 #
 #   MEOWNY_VERSION=1.0.1   install that version instead of the latest
-#   MEOWNY_APPIMAGE=1      use the AppImage even where apt is available
+#   MEOWNY_APPIMAGE=1      use the AppImage even where apt is available (no sudo, nothing outside your home folder)
 set -eu
 
 REPO="v1nc3t/meowNY"
 GITHUB="https://github.com/$REPO"
+SITE="https://v1nc3t.github.io/meowNY"
+STEPS=4
 
-say() { printf '\033[1mmeowNY:\033[0m %s\n' "$*"; }
-fail() { printf '\033[1;31mmeowNY:\033[0m %s\n' "$*" >&2; exit 1; }
+if [ -t 1 ]; then B=$(printf '\033[1m'); D=$(printf '\033[2m'); G=$(printf '\033[32m'); R=$(printf '\033[31m'); N=$(printf '\033[0m')
+else B= D= G= R= N=; fi
+step() { printf '\n  %s[%s/%s]%s %s%s%s\n' "$D" "$1" "$STEPS" "$N" "$B" "$2" "$N"; }
+info() { printf '        %s\n' "$*"; }
+ok() { printf '        %sok%s  %s\n' "$G" "$N" "$*"; }
+fail() { printf '\n  %serror%s  %s\n\n' "$R$B" "$N" "$*" >&2; exit 1; }
 has() { command -v "$1" >/dev/null 2>&1; }
 
-has curl || fail "curl is needed"
+printf '\n  %smeowNY installer%s\n' "$B" "$N"
 
+step 1 "Checking this computer"
+has curl || fail "curl is needed"
 case "$(uname -s)" in
   Linux) os=linux ;;
   MINGW* | MSYS* | CYGWIN*) os=windows ;;
-  Darwin) fail "macOS is not available yet: https://v1nc3t.github.io/meowNY/#support" ;;
+  Darwin) fail "macOS is not available yet: $SITE/#support" ;;
   *) fail "$(uname -s) is not supported" ;;
 esac
 case "$(uname -m)" in
   x86_64 | amd64) ;;
   *) fail "only x86_64 builds exist yet (this machine is $(uname -m))" ;;
 esac
+ok "$os, x86_64"
 
+step 2 "Finding the release"
 # The latest release: github.com/.../releases/latest redirects to .../releases/tag/v<version> (no API, no rate limit).
 version="${MEOWNY_VERSION:-}"
 if [ -z "$version" ]; then
@@ -44,6 +57,7 @@ case "$version" in
   *) fail "could not tell the latest version (got '$version')" ;;
 esac
 download="$GITHUB/releases/download/v$version"
+ok "meowNY $version"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM
@@ -51,7 +65,7 @@ trap 'rm -rf "$tmp"' EXIT INT TERM
 sums_fetched=
 # fetch FILE: downloads one file of the release into $tmp and checks its checksum.
 fetch() {
-  say "downloading $1"
+  info "$1"
   curl -fL --progress-bar -o "$tmp/$1" "$download/$1" || fail "could not download $1"
   if [ -z "$sums_fetched" ]; then
     curl -fsSL -o "$tmp/SHA256SUMS" "$download/SHA256SUMS" || fail "could not download SHA256SUMS"
@@ -62,15 +76,31 @@ fetch() {
   if has sha256sum; then got=$(sha256sum "$tmp/$1" | awk '{ print $1 }')
   else got=$(shasum -a 256 "$tmp/$1" | awk '{ print $1 }'); fi
   [ "$got" = "$want" ] || fail "$1 does not match its checksum: not installing it"
+  ok "checksum matches"
 }
 
 # up_to_date INSTALLED: stops here when INSTALLED is already this version.
 up_to_date() {
   if [ "$1" = "$version" ]; then
-    say "meowNY $version is already installed and up to date"
+    printf '\n  %sDone.%s meowNY %s is already installed and up to date.\n\n' "$B" "$N" "$version"
     exit 0
   fi
-  if [ -n "$1" ]; then say "updating meowNY $1 to $version"; else say "installing meowNY $version"; fi
+  if [ -n "$1" ]; then info "installed: $1, updating to $version"; else info "not installed yet"; fi
+  step 3 "Downloading and checking"
+}
+
+# finish WHERE_TO_OPEN DATA_DIR: the closing lines. Data from an earlier install is opened as it is, so say so.
+finish() {
+  printf '\n  %sDone.%s meowNY %s is installed.\n\n' "$B$G" "$N" "$version"
+  info "Open it: $1"
+  if [ -d "$2" ]; then
+    info "meowNY data from an earlier install is in $2: the app opens it."
+    info "To start fresh instead, uninstall with all data first:"
+    info "  curl -fsSL $SITE/uninstall.sh | sh"
+  else
+    info "The first time it opens, it walks you through the setup: you choose your own passphrase there."
+  fi
+  printf '\n'
 }
 
 install_deb() {
@@ -82,12 +112,19 @@ install_deb() {
   esac
   up_to_date "$installed"
   fetch "meowNY_${version}_amd64.deb"
+  step 4 "Installing"
   sudo=
-  [ "$(id -u)" = 0 ] || { has sudo && sudo=sudo || fail "installing the .deb needs root or sudo"; }
+  if [ "$(id -u)" != 0 ]; then
+    has sudo || fail "installing the .deb needs root or sudo (or run with MEOWNY_APPIMAGE=1 to install in your home folder)"
+    sudo=sudo
+    info "apt needs administrator rights, so sudo may ask for this computer's password."
+    info "That password is only for apt: meowNY never sees it or uses it."
+  fi
   # apt installs a new package and updates an installed one the same way, and pulls in the libraries it needs.
   chmod 644 "$tmp/meowNY_${version}_amd64.deb"
-  $sudo apt-get install -y "$tmp/meowNY_${version}_amd64.deb"
-  say "done: open meowNY from your app menu, or run meowny-desktop. The command line is meowny."
+  $sudo apt-get install -y -q "$tmp/meowNY_${version}_amd64.deb" >"$tmp/apt.log" 2>&1 || { cat "$tmp/apt.log" >&2; fail "apt could not install the package"; }
+  ok "meowNY, and the meowny command line"
+  finish "meowNY in your app menu, or run meowny-desktop" "${XDG_DATA_HOME:-$HOME/.local/share}/org.meowny.app"
 }
 
 install_appimage() {
@@ -98,6 +135,7 @@ install_appimage() {
   up_to_date "$installed"
   fetch "meowNY_${version}_amd64.AppImage"
   fetch "meowny-${version}-linux-x86_64"
+  step 4 "Installing"
   mkdir -p "$app" "$bin" "$share/applications"
   install -m 755 "$tmp/meowNY_${version}_amd64.AppImage" "$app/meowNY.AppImage"
   install -m 755 "$tmp/meowny-${version}-linux-x86_64" "$bin/meowny"
@@ -112,12 +150,14 @@ Terminal=false
 Categories=Office;Finance;
 EOF
   printf '%s\n' "$version" > "$app/VERSION"
-  say "done: open meowNY from your app menu, or run meowny-desktop. The command line is meowny."
+  ok "meowNY in $app"
+  ok "meowny and meowny-desktop in $bin"
   case ":$PATH:" in
     *":$bin:"*) ;;
-    *) say "add $bin to your PATH to run meowny and meowny-desktop from a terminal" ;;
+    *) info "add $bin to your PATH to run meowny and meowny-desktop from a terminal" ;;
   esac
-  has fusermount || has fusermount3 || say "the AppImage needs FUSE: install libfuse2 (or fuse) if it does not start"
+  has fusermount || has fusermount3 || info "the AppImage needs FUSE: install libfuse2 (or fuse) if it does not start"
+  finish "meowNY in your app menu, or run meowny-desktop" "$share/org.meowny.app"
 }
 
 install_windows() {
@@ -128,16 +168,21 @@ install_windows() {
   up_to_date "$installed"
   fetch "meowNY_${version}_x64-setup.exe"
   fetch "meowny-${version}-windows-x86_64.exe"
-  say "running the setup (Windows may ask to allow it)"
+  step 4 "Installing"
+  info "running the setup (Windows may ask to allow it)"
   chmod +x "$tmp/meowNY_${version}_x64-setup.exe"
   "$tmp/meowNY_${version}_x64-setup.exe" /S || fail "the setup did not finish"
+  ok "meowNY"
   local_app=$(cygpath -u "$(cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')")
   mkdir -p "$local_app/meowNY/bin"
   cp "$tmp/meowny-${version}-windows-x86_64.exe" "$local_app/meowNY/bin/meowny.exe"
-  powershell.exe -NoProfile -Command \
-    "\$d = Join-Path \$env:LOCALAPPDATA 'meowNY\\bin'; \$p = [Environment]::GetEnvironmentVariable('Path','User'); if ((\$p -split ';') -notcontains \$d) { [Environment]::SetEnvironmentVariable('Path', ((@(\$p, \$d) | Where-Object { \$_ }) -join ';'), 'User') }" \
-    || say "could not add meowny to your PATH"
-  say "done: open meowNY from the Start menu. The command line is meowny (in a new terminal)."
+  if powershell.exe -NoProfile -Command \
+    "\$d = Join-Path \$env:LOCALAPPDATA 'meowNY\\bin'; \$p = [Environment]::GetEnvironmentVariable('Path','User'); if ((\$p -split ';') -notcontains \$d) { [Environment]::SetEnvironmentVariable('Path', ((@(\$p, \$d) | Where-Object { \$_ }) -join ';'), 'User') }"; then
+    ok "meowny command line (in a new terminal)"
+  else
+    info "could not add meowny to your PATH"
+  fi
+  finish "meowNY in the Start menu" "$(cygpath -u "$(cmd.exe /c 'echo %APPDATA%' 2>/dev/null | tr -d '\r')")/org.meowny.app"
 }
 
 if [ "$os" = windows ]; then
