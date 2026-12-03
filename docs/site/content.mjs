@@ -90,7 +90,7 @@ export function buildPage({ commands: data, examples: recorded, routes }) {
     groups.get(key).commands.push(c)
   }
   // The general commands in the order a person meets them.
-  const first = ['status', 'today', 'login', 'logout', 'schema']
+  const first = ['open', 'status', 'today', 'login', 'logout', 'schema']
   groups.get('general').commands.sort((a, b) => first.indexOf(a.command) - first.indexOf(b.command))
 
   // The badges already say "needs --yes" and "asks you in the app", and the usage line shows a plain id, so no note repeats them.

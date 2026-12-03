@@ -380,6 +380,46 @@ fn login_saves_a_token_that_later_commands_use_and_logout_forgets_it() {
     assert_eq!(finish(with_config(&["status", "--json"])).error()["code"], "no_token");
 }
 
+#[test]
+fn open_leaves_a_running_app_alone() {
+    let app = app(false);
+    let mut c = command(&app);
+    // Were it started, this would fail: the app answers, so nothing is.
+    c.env("MEOWNY_DESKTOP", "/no/such/program").args(["open", "--json"]);
+    let out = finish(c);
+    assert_eq!((out.code, out.json()), (0, json!({ "started": false, "alreadyOpen": true })), "{}", out.err);
+}
+
+#[cfg(unix)]
+#[test]
+fn open_starts_the_desktop_app_when_it_is_not_running_and_says_so_when_it_cannot_find_it() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (program, started) = (dir.path().join("meowny-desktop"), dir.path().join("started"));
+    std::fs::write(&program, format!("#!/bin/sh\ntouch '{}'\n", started.display())).unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let open = |desktop: Option<&std::path::Path>| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_meowny"));
+        clean(&mut c).env("MEOWNY_DATA_DIR", dir.path()).args(["open", "--json"]);
+        if let Some(desktop) = desktop {
+            c.env("MEOWNY_DESKTOP", desktop);
+        }
+        finish(c)
+    };
+    let out = open(Some(&program));
+    assert_eq!(out.code, 0, "{}", out.err);
+    assert_eq!(out.json(), json!({ "started": true, "alreadyOpen": false, "program": program.display().to_string() }));
+    // It does not wait for the app, so give the stand-in a moment.
+    let waited = Instant::now();
+    while !started.exists() && waited.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(started.exists(), "the program ran");
+
+    let out = open(None);
+    assert_eq!((out.code, out.error()["code"].clone()), (4, json!("not_found")), "no app beside this program and no PATH");
+}
+
 // ---- behaving well in scripts ----------------------------------------------------------------
 
 #[test]

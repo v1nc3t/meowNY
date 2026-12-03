@@ -39,6 +39,8 @@ pub enum Action {
     /// Saves the token read from standard input.
     Login,
     Logout,
+    /// Starts the desktop app, unless it is already open.
+    Open,
     /// Prints this catalog as JSON, without the app (or asks the app with `--app`).
     Schema,
 }
@@ -157,6 +159,7 @@ impl Catalog {
         }
         commands.push(local(&["login"], "Saves a token, read from standard input, for the commands that follow.", Action::Login));
         commands.push(local(&["logout"], "Removes the saved token.", Action::Logout));
+        commands.push(local(&["open"], "Opens the meowNY desktop app, unless it is already open.", Action::Open));
         Ok(Catalog { commands })
     }
 
@@ -217,6 +220,7 @@ mod tests {
         }
         assert!(!catalog.find(&["login"]).unwrap().destructive());
         assert!(!catalog.find(&["logout"]).unwrap().destructive());
+        assert!(!catalog.find(&["open"]).unwrap().destructive());
     }
 
     #[test]

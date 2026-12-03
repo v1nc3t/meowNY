@@ -20,6 +20,7 @@ pub const ENVIRONMENT: &[(&str, &str)] = &[
     ("MEOWNY_TOKEN_FILE", "A file holding the token. Same as --token-file."),
     ("MEOWNY_DATA_DIR", "The app's data folder. Same as --data-dir."),
     ("MEOWNY_PORT", "The port to connect to. Same as --port."),
+    ("MEOWNY_DESKTOP", "The desktop app's program, for open. Found beside this program or on PATH if not set."),
 ];
 
 /// What a value looks like in a usage line.
@@ -82,6 +83,7 @@ fn command_help(c: &Command) -> String {
     match (c.action, c.scope.as_deref()) {
         (Action::Login, _) => notes.push("Reads one line from standard input, so the token never appears on a command line: echo \"$TOKEN\" | meowny login. It is saved where --token-file or MEOWNY_TOKEN_FILE says, otherwise in your config folder, readable only by you.".into()),
         (Action::Logout, _) => notes.push("Removes the saved token, from the same place login saves it.".into()),
+        (Action::Open, _) => notes.push("Needs no token. When the app already answers on its port (CLI access on), it is left as it is. Otherwise this starts meowny-desktop: MEOWNY_DESKTOP if set, else the one beside this program or a folder up, else the first on PATH. It does not wait for the window.".into()),
         (Action::Schema, _) => notes.push("Prints every command, flag, exit code and error code as JSON, without contacting the app. With --app it asks the running app for its own list of routes instead.".into()),
         (_, Some("write")) => notes.push("Needs a token that can write.".into()),
         (_, Some("read")) => notes.push("Works with a read-only token.".into()),

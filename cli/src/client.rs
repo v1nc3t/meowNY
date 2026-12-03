@@ -184,6 +184,11 @@ pub fn unwrap_answer(answer: &Value) -> Result<Value, CliError> {
     }
 }
 
+/// Whether the app is up: something takes a connection on its port, on the loopback address. Nothing is sent.
+pub fn answers(port: u16) -> bool {
+    TcpStream::connect_timeout(&SocketAddr::from((Ipv4Addr::LOCALHOST, port)), Duration::from_millis(500)).is_ok()
+}
+
 /// One request to one route. Returns what the route returned.
 pub fn call(port: u16, token: &str, route: &str, body: &Value, timeout: Duration) -> Result<Value, CliError> {
     let payload = serde_json::to_vec(body).map_err(|_| CliError::new("internal", "cannot encode the request"))?;

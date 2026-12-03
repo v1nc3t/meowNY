@@ -279,13 +279,13 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "month    expenseActual  expenseBudget  incomeActual  incomeBudget\n2026-11           0.00        2450.00          0.00       3600.00\n2026-10        1485.45        2450.00          0.00       3600.00\n2026-09        2692.78        2450.00       3693.00       3600.00\n2026-08        4637.89        2450.00       3240.00       3600.00\n2026-07        2601.95        2450.00       3283.11       3600.00\n2026-06        1965.38        2450.00       3520.00       3600.00\n2026-05        2843.37        2450.00       3360.00       3600.00\n2026-04        1942.86        2450.00       3214.22       3600.00\n2026-03        2095.23        2300.00       3520.00       3600.00\n2026-02        2162.65        2300.00   …",
+        "stdout": "month    expenseActual  expenseBudget  incomeActual  incomeBudget\n2026-12           0.00        2450.00          0.00       3600.00\n2026-11           0.00        2450.00          0.00       3600.00\n2026-10        1485.45        2450.00          0.00       3600.00\n2026-09        2692.78        2450.00       3693.00       3600.00\n2026-08        4637.89        2450.00       3240.00       3600.00\n2026-07        2601.95        2450.00       3283.11       3600.00\n2026-06        1965.38        2450.00       3520.00       3600.00\n2026-05        2843.37        2450.00       3360.00       3600.00\n2026-04        1942.86        2450.00       3214.22       3600.00\n2026-03        2095.23        2300.00   …",
         "truncated": true
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "[{\"expenseActual\":\"0.00\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"0.00\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-11\"},{\"expenseActual\":\"1485.45\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"0.00\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-10\"},{\"expenseActual\":\"2692.78\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"3693.00\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-09\"},{\"expenseActual\":\"4637.89\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"3240.00\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-08\"},{\"expenseActual\":\"2601.95\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"3283.11\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-07\"},{\"expenseActual\":\"1965.38\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"3520.00\",\"incomeBudget\":\"3600…",
+        "stdout": "[{\"expenseActual\":\"0.00\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"0.00\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-12\"},{\"expenseActual\":\"0.00\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"0.00\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-11\"},{\"expenseActual\":\"1485.45\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"0.00\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-10\"},{\"expenseActual\":\"2692.78\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"3693.00\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-09\"},{\"expenseActual\":\"4637.89\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"3240.00\",\"incomeBudget\":\"3600.00\",\"month\":\"2026-08\"},{\"expenseActual\":\"2601.95\",\"expenseBudget\":\"2450.00\",\"incomeActual\":\"3283.11\",\"incomeBudget\":\"3600.00\",\"…",
         "truncated": true
       }
     },
@@ -370,13 +370,13 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "incomeTotal: 6480.00\ntotal: 1365.98\nunknown: 5\n\npayments\nname               amount  category       categoryId  daysOverdue  dueDate     income  recurringId\nYoga class          32.00  Entertainment           8          117  2026-08-05  false            11\nMobile top-up           -  Utilities              10           88  2026-09-03  false            12\nYoga class          32.00  Entertainment           8           86  2026-09-05  false            11\nMobile top-up           -  Utilities              10           58  2026-10-03  false            12\nYoga class          32.00  Entertainment           8           56  2026-10-05  false            11\nCleaning service    30.00  Utilities             …",
+        "stdout": "incomeTotal: 6480.00\ntotal: 2339.98\nunknown: 5\n\npayments\nname               amount  category       categoryId  daysOverdue  dueDate     income  recurringId\nYoga class          32.00  Entertainment           8          120  2026-08-05  false            11\nMobile top-up           -  Utilities              10           91  2026-09-03  false            12\nYoga class          32.00  Entertainment           8           89  2026-09-05  false            11\nMobile top-up           -  Utilities              10           61  2026-10-03  false            12\nYoga class          32.00  Entertainment           8           59  2026-10-05  false            11\nCleaning service    30.00  Utilities             …",
         "truncated": true
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"incomeTotal\":\"6480.00\",\"payments\":[{\"amount\":\"32.00\",\"category\":\"Entertainment\",\"categoryId\":\"8\",\"daysOverdue\":117,\"dueDate\":\"2026-08-05\",\"income\":false,\"name\":\"Yoga class\",\"recurringId\":\"11\"},{\"amount\":null,\"category\":\"Utilities\",\"categoryId\":\"10\",\"daysOverdue\":88,\"dueDate\":\"2026-09-03\",\"income\":false,\"name\":\"Mobile top-up\",\"recurringId\":\"12\"},{\"amount\":\"32.00\",\"category\":\"Entertainment\",\"categoryId\":\"8\",\"daysOverdue\":86,\"dueDate\":\"2026-09-05\",\"income\":false,\"name\":\"Yoga class\",\"recurringId\":\"11\"},{\"amount\":null,\"category\":\"Utilities\",\"categoryId\":\"10\",\"daysOverdue\":58,\"dueDate\":\"2026-10-03\",\"income\":false,\"name\":\"Mobile top-up\",\"recurringId\":\"12\"},{\"amount\":\"32.00\",\"category\":\"Entertainm…",
+        "stdout": "{\"incomeTotal\":\"6480.00\",\"payments\":[{\"amount\":\"32.00\",\"category\":\"Entertainment\",\"categoryId\":\"8\",\"daysOverdue\":120,\"dueDate\":\"2026-08-05\",\"income\":false,\"name\":\"Yoga class\",\"recurringId\":\"11\"},{\"amount\":null,\"category\":\"Utilities\",\"categoryId\":\"10\",\"daysOverdue\":91,\"dueDate\":\"2026-09-03\",\"income\":false,\"name\":\"Mobile top-up\",\"recurringId\":\"12\"},{\"amount\":\"32.00\",\"category\":\"Entertainment\",\"categoryId\":\"8\",\"daysOverdue\":89,\"dueDate\":\"2026-09-05\",\"income\":false,\"name\":\"Yoga class\",\"recurringId\":\"11\"},{\"amount\":null,\"category\":\"Utilities\",\"categoryId\":\"10\",\"daysOverdue\":61,\"dueDate\":\"2026-10-03\",\"income\":false,\"name\":\"Mobile top-up\",\"recurringId\":\"12\"},{\"amount\":\"32.00\",\"category\":\"Entertainm…",
         "truncated": true
       }
     },
@@ -400,12 +400,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "today: 2026-11-30\n\ndue\nname                                               dueOn       personId\nAlexandra-Maria Constantinescu (tennis club mate)  2026-11-24         5\nAnna                                               2026-11-24         6\nSorin                                              2026-11-28         4\nTomás                                              2026-11-29         2\nMarta                                              2026-11-30         1\nBob                                                2026-11-30         7\n\nupcoming\ncount  date\n    2  2026-11-30\n    2  2026-12-01\n    1  2026-12-05\n    1  2026-12-06\n"
+        "stdout": "today: 2026-12-03\n\ndue\nname                                               dueOn       personId\nSorin                                              2026-11-28         4\nTomás                                              2026-11-29         2\nMarta                                              2026-11-30         1\nBob                                                2026-11-30         7\nAlexandra-Maria Constantinescu (tennis club mate)  2026-12-01         5\nAnna                                               2026-12-01         6\n\nupcoming\ncount  date\n    1  2026-12-05\n    1  2026-12-06\n    2  2026-12-07\n    2  2026-12-08\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"due\":[{\"dueOn\":\"2026-11-24\",\"name\":\"Alexandra-Maria Constantinescu (tennis club mate)\",\"personId\":\"5\"},{\"dueOn\":\"2026-11-24\",\"name\":\"Anna\",\"personId\":\"6\"},{\"dueOn\":\"2026-11-28\",\"name\":\"Sorin\",\"personId\":\"4\"},{\"dueOn\":\"2026-11-29\",\"name\":\"Tomás\",\"personId\":\"2\"},{\"dueOn\":\"2026-11-30\",\"name\":\"Marta\",\"personId\":\"1\"},{\"dueOn\":\"2026-11-30\",\"name\":\"Bob\",\"personId\":\"7\"}],\"today\":\"2026-11-30\",\"upcoming\":[{\"count\":2,\"date\":\"2026-11-30\"},{\"count\":2,\"date\":\"2026-12-01\"},{\"count\":1,\"date\":\"2026-12-05\"},{\"count\":1,\"date\":\"2026-12-06\"}]}\n"
+        "stdout": "{\"due\":[{\"dueOn\":\"2026-11-28\",\"name\":\"Sorin\",\"personId\":\"4\"},{\"dueOn\":\"2026-11-29\",\"name\":\"Tomás\",\"personId\":\"2\"},{\"dueOn\":\"2026-11-30\",\"name\":\"Marta\",\"personId\":\"1\"},{\"dueOn\":\"2026-11-30\",\"name\":\"Bob\",\"personId\":\"7\"},{\"dueOn\":\"2026-12-01\",\"name\":\"Alexandra-Maria Constantinescu (tennis club mate)\",\"personId\":\"5\"},{\"dueOn\":\"2026-12-01\",\"name\":\"Anna\",\"personId\":\"6\"}],\"today\":\"2026-12-03\",\"upcoming\":[{\"count\":1,\"date\":\"2026-12-05\"},{\"count\":1,\"date\":\"2026-12-06\"},{\"count\":2,\"date\":\"2026-12-07\"},{\"count\":2,\"date\":\"2026-12-08\"}]}\n"
       }
     },
     "debts summary": {
@@ -428,7 +428,7 @@
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"alreadyThere\":false,\"createdAt\":\"2026-11-30T16:25:28.888Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
+        "stdout": "{\"alreadyThere\":false,\"createdAt\":\"2026-12-03T13:50:25.194Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
       }
     },
     "documents delete": {
@@ -460,12 +460,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "limit: 50\noffset: 0\ntotal: 1\n\ndocuments\nid  name                createdAt                 documentDate  hasFile  keepOnPhone  linkCount  mediaType        sha256                                                        sizeBytes\n 1  boiler-receipt.pdf  2026-11-30T16:25:28.888Z  2026-10-01    true     false                0  application/pdf  735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0fe…         45\n"
+        "stdout": "limit: 50\noffset: 0\ntotal: 1\n\ndocuments\nid  name                createdAt                 documentDate  hasFile  keepOnPhone  linkCount  mediaType        sha256                                                        sizeBytes\n 1  boiler-receipt.pdf  2026-12-03T13:50:25.194Z  2026-10-01    true     false                0  application/pdf  735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0fe…         45\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"documents\":[{\"createdAt\":\"2026-11-30T16:25:28.888Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}],\"limit\":50,\"offset\":0,\"total\":1}\n"
+        "stdout": "{\"documents\":[{\"createdAt\":\"2026-12-03T13:50:25.194Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}],\"limit\":50,\"offset\":0,\"total\":1}\n"
       }
     },
     "documents show": {
@@ -473,12 +473,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "createdAt: 2026-11-30T16:25:28.888Z\ndocumentDate: 2026-10-01\nhasFile: true\nid: 1\nkeepOnPhone: false\nlinkCount: 0\nmediaType: application/pdf\nname: boiler-receipt.pdf\nsha256: 735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\nsizeBytes: 45\n\nlinks\n(none)\n"
+        "stdout": "createdAt: 2026-12-03T13:50:25.194Z\ndocumentDate: 2026-10-01\nhasFile: true\nid: 1\nkeepOnPhone: false\nlinkCount: 0\nmediaType: application/pdf\nname: boiler-receipt.pdf\nsha256: 735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\nsizeBytes: 45\n\nlinks\n(none)\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"createdAt\":\"2026-11-30T16:25:28.888Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"links\":[],\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
+        "stdout": "{\"createdAt\":\"2026-12-03T13:50:25.194Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"links\":[],\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
       }
     },
     "documents unlink": {
@@ -494,7 +494,7 @@
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"createdAt\":\"2026-11-30T16:25:28.888Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":true,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"Boiler repair\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
+        "stdout": "{\"createdAt\":\"2026-12-03T13:50:25.194Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":true,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"Boiler repair\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
       }
     },
     "export csv": {
@@ -518,7 +518,7 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "bytes: 34219\npath: /home/you/debts.json\n"
+        "stdout": "bytes: 35358\npath: /home/you/debts.json\n"
       }
     },
     "export pdf": {
@@ -534,12 +534,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "accounts: 5\nbudgets: 14\ncategories: 17\ndebtHistory: 24\ndocuments: 0\nduePayments: 22\nexpense: 22923.64\nfirstDate: 2026-01-01\nhistory: 0\nincome: 31745.66\nlastDate: 2026-09-29\nledger: 0\npeople: 1\nrecurring: 13\nsplitBills: 10\nstashEntries: 0\nstashes: 0\ntransactions: 279\ntransfers: 0\n"
+        "stdout": "accounts: 5\nbudgets: 14\ncategories: 17\ndebtHistory: 24\ndocuments: 0\nduePayments: 24\nexpense: 22923.64\nfirstDate: 2026-01-01\nhistory: 0\nincome: 31745.66\nlastDate: 2026-09-29\nledger: 0\npeople: 1\nrecurring: 13\nsplitBills: 10\nstashEntries: 0\nstashes: 0\ntransactions: 279\ntransfers: 0\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"accounts\":5,\"budgets\":14,\"categories\":17,\"debtHistory\":24,\"documents\":0,\"duePayments\":22,\"expense\":\"22923.64\",\"firstDate\":\"2026-01-01\",\"history\":0,\"income\":\"31745.66\",\"lastDate\":\"2026-09-29\",\"ledger\":0,\"people\":1,\"recurring\":13,\"splitBills\":10,\"stashEntries\":0,\"stashes\":0,\"transactions\":279,\"transfers\":0}\n"
+        "stdout": "{\"accounts\":5,\"budgets\":14,\"categories\":17,\"debtHistory\":24,\"documents\":0,\"duePayments\":24,\"expense\":\"22923.64\",\"firstDate\":\"2026-01-01\",\"history\":0,\"income\":\"31745.66\",\"lastDate\":\"2026-09-29\",\"ledger\":0,\"people\":1,\"recurring\":13,\"splitBills\":10,\"stashEntries\":0,\"stashes\":0,\"transactions\":279,\"transfers\":0}\n"
       }
     },
     "export xlsx": {
@@ -547,7 +547,7 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "bytes: 43339\npath: /home/you/budget.xlsx\n"
+        "stdout": "bytes: 43428\npath: /home/you/budget.xlsx\n"
       }
     },
     "ledger add": {
@@ -588,6 +588,19 @@
         "exit": 0,
         "stderr": "token removed from /home/you/.config/meowny/token\n",
         "stdout": ""
+      }
+    },
+    "open": {
+      "command": "meowny open",
+      "human": {
+        "exit": 0,
+        "stderr": "meowNY is already open\n",
+        "stdout": ""
+      },
+      "json": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"alreadyOpen\":true,\"started\":false}\n"
       }
     },
     "people archive": {
@@ -692,7 +705,7 @@
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"accountId\":\"1\",\"amount\":\"20.00\",\"categoryId\":\"18\",\"description\":null,\"endDate\":\"2026-11-30\",\"id\":\"14\",\"intervalCount\":1,\"intervalUnit\":\"MONTH\",\"isActive\":false,\"name\":\"Vet plan plus\",\"nextDueDate\":\"2026-12-20\",\"split\":null,\"startDate\":\"2026-10-20\"}\n"
+        "stdout": "{\"accountId\":\"1\",\"amount\":\"20.00\",\"categoryId\":\"18\",\"description\":null,\"endDate\":\"2026-12-03\",\"id\":\"14\",\"intervalCount\":1,\"intervalUnit\":\"MONTH\",\"isActive\":false,\"name\":\"Vet plan plus\",\"nextDueDate\":\"2026-12-20\",\"split\":null,\"startDate\":\"2026-10-20\"}\n"
       }
     },
     "recurring list": {
@@ -878,13 +891,13 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "id  name                                                account          accountArchived  accountId  archived  currency  deposit.expectedReturn  deposit.interestPeriod  deposit.interestRate  deposit.state  entries     free  kind     lastEntry     left  notes                                               overdue  perMonth  percent  reached    saved   target  targetDate\n 1  Holiday in Lisbon                                   Savings          false                    2  false     EUR                            -  -                                          -  -                    7  5311.65  GOAL     2026-09-05  640.00  The next trip: a week, with the hotel still to pay  false      106.67       …",
+        "stdout": "id  name                                                account          accountArchived  accountId  archived  currency  deposit.expectedReturn  deposit.interestPeriod  deposit.interestRate  deposit.state  entries     free  kind     lastEntry     left  notes                                               overdue  perMonth  percent  reached    saved   target  targetDate\n 1  Holiday in Lisbon                                   Savings          false                    2  false     EUR                            -  -                                          -  -                    7  5311.65  GOAL     2026-09-05  640.00  The next trip: a week, with the hotel still to pay  false      128.00       …",
         "truncated": true
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "[{\"account\":\"Savings\",\"accountArchived\":false,\"accountId\":\"2\",\"archived\":false,\"currency\":\"EUR\",\"deposit\":null,\"entries\":7,\"free\":\"5311.65\",\"id\":\"1\",\"kind\":\"GOAL\",\"lastEntry\":\"2026-09-05\",\"left\":\"640.00\",\"name\":\"Holiday in Lisbon\",\"notes\":\"The next trip: a week, with the hotel still to pay\",\"overdue\":false,\"perMonth\":\"106.67\",\"percent\":46,\"reached\":false,\"saved\":\"560.00\",\"target\":\"1200.00\",\"targetDate\":\"2027-05-15\"},{\"account\":\"Current account\",\"accountArchived\":false,\"accountId\":\"1\",\"archived\":false,\"currency\":\"EUR\",\"deposit\":null,\"entries\":3,\"free\":\"2567.24\",\"id\":\"2\",\"kind\":\"GOAL\",\"lastEntry\":\"2026-07-10\",\"left\":\"0.00\",\"name\":\"New laptop\",\"notes\":\"A personal one: the work machine is paid f…",
+        "stdout": "[{\"account\":\"Savings\",\"accountArchived\":false,\"accountId\":\"2\",\"archived\":false,\"currency\":\"EUR\",\"deposit\":null,\"entries\":7,\"free\":\"5311.65\",\"id\":\"1\",\"kind\":\"GOAL\",\"lastEntry\":\"2026-09-05\",\"left\":\"640.00\",\"name\":\"Holiday in Lisbon\",\"notes\":\"The next trip: a week, with the hotel still to pay\",\"overdue\":false,\"perMonth\":\"128.00\",\"percent\":46,\"reached\":false,\"saved\":\"560.00\",\"target\":\"1200.00\",\"targetDate\":\"2027-05-15\"},{\"account\":\"Current account\",\"accountArchived\":false,\"accountId\":\"1\",\"archived\":false,\"currency\":\"EUR\",\"deposit\":null,\"entries\":3,\"free\":\"2567.24\",\"id\":\"2\",\"kind\":\"GOAL\",\"lastEntry\":\"2026-07-10\",\"left\":\"0.00\",\"name\":\"New laptop\",\"notes\":\"A personal one: the work machine is paid f…",
         "truncated": true
       }
     },
@@ -1059,12 +1072,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "date: 2026-11-30\nmonth: 2026-11\n"
+        "stdout": "date: 2026-12-03\nmonth: 2026-12\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"date\":\"2026-11-30\",\"month\":\"2026-11\"}\n"
+        "stdout": "{\"date\":\"2026-12-03\",\"month\":\"2026-12\"}\n"
       }
     },
     "transactions create": {

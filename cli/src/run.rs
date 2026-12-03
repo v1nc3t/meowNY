@@ -148,6 +148,22 @@ fn execute(
             }
             Ok(())
         }
+        Action::Open => {
+            let opened = local::open(env, g)?;
+            if g.json {
+                let answer = match &opened {
+                    local::Opened::AlreadyOpen => json!({ "started": false, "alreadyOpen": true }),
+                    local::Opened::Started(program) => json!({ "started": true, "alreadyOpen": false, "program": program.display().to_string() }),
+                };
+                let _ = writeln!(out, "{}", output::compact(&answer));
+            } else {
+                let _ = match &opened {
+                    local::Opened::AlreadyOpen => writeln!(err, "meowNY is already open"),
+                    local::Opened::Started(program) => writeln!(err, "opening meowNY ({})", program.display()),
+                };
+            }
+            Ok(())
+        }
         Action::Route | Action::Schema => {
             let route = inv.command.route.clone().unwrap_or_default();
             // Local checks first: a missing token is the same answer whether or not the app is up.

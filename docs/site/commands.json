@@ -5009,6 +5009,17 @@
       "scope": null,
       "summary": "Removes the saved token.",
       "usage": "meowny logout"
+    },
+    {
+      "command": "open",
+      "confirm": false,
+      "destructive": false,
+      "flags": [],
+      "positional": null,
+      "route": null,
+      "scope": null,
+      "summary": "Opens the meowNY desktop app, unless it is already open.",
+      "usage": "meowny open"
     }
   ],
   "environment": [
@@ -5027,6 +5038,10 @@
     {
       "name": "MEOWNY_PORT",
       "summary": "The port to connect to. Same as --port."
+    },
+    {
+      "name": "MEOWNY_DESKTOP",
+      "summary": "The desktop app's program, for open. Found beside this program or on PATH if not set."
     }
   ],
   "errorCodes": {

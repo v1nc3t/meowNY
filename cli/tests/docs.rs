@@ -544,6 +544,7 @@ fn tour(app: &App) -> (Map<String, Value>, Vec<Value>) {
     let saved = app.read.clone();
     t.example("login", read, "echo \"$MEOWNY_TOKEN\" | meowny login", &["login"], true, false, Some(&format!("{saved}\n")));
     t.example("logout", read, "meowny logout", &["logout"], true, false, None);
+    t.example("open", Who::Nobody, "meowny open", &["open"], true, true, None);
 
     // Going wrong.
     let none = [("XDG_CONFIG_HOME", format!("{files}/nothing"))];

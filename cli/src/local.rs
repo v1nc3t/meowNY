@@ -1,15 +1,16 @@
-//! The commands that do not call a route: `login`, `logout`, and `schema` (which answers from the
-//! catalog built into this program, so an agent can discover the commands without the app).
+//! The commands that do not call a route: `login`, `logout`, `open` (which starts the desktop app), and `schema`
+//! (which answers from the catalog built into this program, so an agent can discover the commands without the app).
 
 use std::fs;
 use std::io::{BufRead, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::{Command as Process, Stdio};
 
 use serde_json::{json, Value};
 
 use crate::args::Globals;
 use crate::catalog::{Catalog, Command, API_VERSION};
-use crate::client::{has_token_shape, saved_token_path, Env};
+use crate::client::{self, has_token_shape, saved_token_path, Env};
 use crate::error::{CliError, ERROR_CODES, EXIT_CODES, exit_for};
 use crate::help::{hint, usage_line, ENVIRONMENT, GLOBAL_FLAGS};
 
@@ -122,6 +123,61 @@ pub fn logout(env: Env, g: &Globals) -> Result<(PathBuf, bool), CliError> {
     }
 }
 
+/// The desktop app's program: `meowny-desktop`, `meowny-desktop.exe` on Windows.
+const DESKTOP: &str = if cfg!(windows) { "meowny-desktop.exe" } else { "meowny-desktop" };
+
+/// Where the desktop app is: `MEOWNY_DESKTOP`, else beside this program (the .deb puts both in /usr/bin, the AppImage
+/// install both in ~/.local/bin) or one folder up (Windows: the app in %LOCALAPPDATA%\meowNY, this in its bin), else
+/// the first on PATH. `beside` is the folder this program is in.
+pub fn find_desktop(env: Env, beside: Option<&Path>) -> Result<PathBuf, CliError> {
+    if let Some(program) = env("MEOWNY_DESKTOP").filter(|v| !v.is_empty()) {
+        let program = PathBuf::from(program);
+        return if program.is_file() { Ok(program) } else { Err(CliError::new("not_found", format!("MEOWNY_DESKTOP names {}, which is not a file", program.display()))) };
+    }
+    let near = beside.into_iter().flat_map(|dir| [Some(dir), dir.parent()]).flatten().map(Path::to_path_buf);
+    let path = env("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default();
+    near.chain(path)
+        .map(|dir| dir.join(DESKTOP))
+        .find(|candidate| candidate.is_file())
+        .ok_or_else(|| CliError::new("not_found", "cannot find the meowNY desktop app (meowny-desktop); install it, or set MEOWNY_DESKTOP to its program"))
+}
+
+/// What `open` did.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Opened {
+    /// The app answered on its port, so nothing was started.
+    AlreadyOpen,
+    /// This program was started.
+    Started(PathBuf),
+}
+
+/// Starts the desktop app on its own, without waiting for it, unless it already answers on its port. The app takes
+/// one copy at a time on its data: this asks first so it does not start a second while CLI access is on.
+pub fn open(env: Env, g: &Globals) -> Result<Opened, CliError> {
+    if client::port(env, g.port, g.data_dir.as_deref()).is_ok_and(client::answers) {
+        return Ok(Opened::AlreadyOpen);
+    }
+    let beside = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
+    let program = find_desktop(env, beside.as_deref())?;
+    let mut start = Process::new(&program);
+    start.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    // Its own process group (Unix) or no console (Windows), so closing the terminal does not close the app.
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        start.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const DETACHED_PROCESS: u32 = 0x0000_0008;
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+        start.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP);
+    }
+    start.spawn().map_err(|_| CliError::new("internal", format!("cannot start {}", program.display())))?;
+    Ok(Opened::Started(program))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -190,4 +246,29 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), format!("{TOKEN}\n"));
     }
 
+    #[test]
+    fn the_desktop_app_is_found_by_the_variable_then_beside_this_program_then_on_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let (bin, up, on_path) = (dir.path().join("app/bin"), dir.path().join("app"), dir.path().join("path"));
+        for d in [&bin, &on_path] {
+            fs::create_dir_all(d).unwrap();
+        }
+        let path_var = on_path.to_str().unwrap().to_string();
+        let none = env(&[("PATH", &path_var)]);
+        assert_eq!(find_desktop(&none, Some(&bin)).unwrap_err().code, "not_found", "nowhere yet");
+
+        fs::write(on_path.join(DESKTOP), "").unwrap();
+        assert_eq!(find_desktop(&none, Some(&bin)).unwrap(), on_path.join(DESKTOP), "on PATH");
+        fs::write(up.join(DESKTOP), "").unwrap();
+        assert_eq!(find_desktop(&none, Some(&bin)).unwrap(), up.join(DESKTOP), "one folder up (Windows) before PATH");
+        fs::write(bin.join(DESKTOP), "").unwrap();
+        assert_eq!(find_desktop(&none, Some(&bin)).unwrap(), bin.join(DESKTOP), "beside this program first");
+
+        let named = on_path.join("custom");
+        fs::write(&named, "").unwrap();
+        let chosen = env(&[("PATH", &path_var), ("MEOWNY_DESKTOP", named.to_str().unwrap())]);
+        assert_eq!(find_desktop(&chosen, Some(&bin)).unwrap(), named, "the variable wins");
+        let missing = env(&[("MEOWNY_DESKTOP", "/no/such/program")]);
+        assert_eq!(find_desktop(&missing, Some(&bin)).unwrap_err().code, "not_found", "a wrong variable is not quietly ignored");
+    }
 }
