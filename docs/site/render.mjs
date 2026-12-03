@@ -7,6 +7,9 @@
 // Every page of the site has the same frame: a header with the name and the four pages, and one column of text. A long page
 // also has its contents: a sticky list beside the text on a wide screen, and a folded list (`<details>`, no script) above
 // the text on a narrow one.
+//
+// The one script is copy.js, served from the site: it shows the copy button on each command. Without it the buttons stay
+// hidden and the page works the same.
 
 import { readFileSync } from 'node:fs'
 
@@ -23,6 +26,15 @@ export const UNINSTALL = {
   linux: `curl -fsSL ${SITE}/uninstall.sh | sh`,
   windows: `irm ${SITE}/uninstall.ps1 | iex`,
 }
+/** The site's only script, from the site itself. */
+export const COPY_SCRIPT = '<script src="copy.js" defer></script>'
+
+/** Each line without its prompt (`$ ` or `PS> `), so the copied text runs as it is pasted. */
+export const withoutPrompts = (text) => text.replace(/^(\$|PS>) /gm, '')
+
+/** A copy button for a command: hidden until copy.js shows it, so a page without script shows no dead button. */
+export const copyButton = (text) => `<button class="copy" type="button" data-copy="${escapeHtml(text)}" aria-label="copy the command" hidden>copy</button>`
+
 /** Where people can support the project; the money goes toward the App Store and Google Play. */
 export const SPONSOR = 'https://ko-fi.com/v1nc3t'
 
@@ -89,7 +101,7 @@ function exampleHtml(example) {
   }
   if (example.human) show('what you see', example.human)
   if (example.json) show('with --json (one line; shown indented)', example.json, true)
-  return `<div class="example"><figure class="code command"><figcaption>run</figcaption><pre><code>${escapeHtml('$ ' + example.command)}</code></pre></figure>${panels.join('')}</div>`
+  return `<div class="example"><figure class="code command"><figcaption>run</figcaption>${copyButton(example.command)}<pre><code>${escapeHtml('$ ' + example.command)}</code></pre></figure>${panels.join('')}</div>`
 }
 
 function blockHtml(block) {
@@ -103,7 +115,8 @@ function blockHtml(block) {
     case 'note':
       return `<aside class="note ${block.kind ?? 'info'}"><p>${inlineHtml(block.text)}</p></aside>`
     case 'code':
-      return `<figure class="code">${block.label ? `<figcaption>${escapeHtml(block.label)}</figcaption>` : ''}<pre><code>${escapeHtml(block.text)}</code></pre></figure>`
+      // A copy button unless `copy` is false; `copy` as text is what to copy when the block shows more than the command.
+      return `<figure class="code">${block.label ? `<figcaption>${escapeHtml(block.label)}</figcaption>` : ''}${block.copy === false ? '' : copyButton(block.copy ?? withoutPrompts(block.text))}<pre><code>${escapeHtml(block.text)}</code></pre></figure>`
     case 'table':
       return (
         `<div class="table-wrap"><table${block.cls ? ` class="${block.cls}"` : ''}><thead><tr>` +
@@ -166,6 +179,7 @@ export function shell({ file, title, description, toc = [], body, wide = false }
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
+${COPY_SCRIPT}
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>

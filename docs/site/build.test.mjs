@@ -12,10 +12,12 @@ import { build, inputs, lint, lintLinks, lintPage, SCRIPTS } from './build.mjs'
 import { buildPage } from './content.mjs'
 import { buildGuide } from './guide.mjs'
 import { landingHtml, SHOTS } from './landing.mjs'
-import { escapeHtml, INSTALL, inlineHtml, UNINSTALL, PAGES, safeLink, SITE, toHtml, toMarkdown } from './render.mjs'
+import { COPY_SCRIPT, escapeHtml, INSTALL, inlineHtml, UNINSTALL, PAGES, safeLink, SITE, toHtml, toMarkdown, withoutPrompts } from './render.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fresh = () => structuredClone(inputs())
+/** A page without the site's own copy.js, its one allowed script. */
+const noCopyScript = (html) => html.replace(COPY_SCRIPT, '')
 
 // ---- the text is escaped, and links are only links when they are safe ----
 
@@ -78,7 +80,7 @@ test('what a command printed is shown, escaped, and never as markup', () => {
   const { html, problems } = build(data)
   assert.deepEqual(problems, [])
   assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;') && html.includes('&lt;script&gt;alert(2)&lt;/script&gt;'))
-  assert.ok(!html.includes('<img') && !/<script/i.test(html))
+  assert.ok(!html.includes('<img') && !/<script/i.test(noCopyScript(html)))
 })
 
 test('JSON examples are shown indented, and the page says that the program prints one line', () => {
@@ -130,6 +132,9 @@ test('the checks catch what a reader would trip over', () => {
   assert.ok(broken((h) => h.replace('</body>', '<script src="https://cdn.example/x.js"></script></body>')).some((p) => p.includes('outside itself')))
   assert.ok(broken((h) => h.replace('</head>', '<link rel="stylesheet" href="https://fonts.example/f.css"></head>')).some((p) => p.includes('outside itself')))
   assert.ok(broken((h) => h.replace('<body>', '<body onload="x()">')).some((p) => p.includes('event handler')))
+  assert.ok(broken((h) => h.replace('</body>', '<script src="copy.js"></script></body>')).some((p) => p.includes('outside itself')), 'only the exact copy.js tag')
+  assert.ok(broken((h) => h.replace('</body>', `${COPY_SCRIPT}</body>`)).some((p) => p.includes('copy.js once')), 'copy.js twice')
+  assert.ok(broken(noCopyScript).some((p) => p.includes('copy.js once')), 'no copy.js')
   assert.ok(broken((h) => h.replace('<h1', '<h1></h1><h1')).some((p) => p.includes('exactly one h1')))
   assert.ok(broken((h) => h.replace('id="cmd-status"', 'id="x"')).some((p) => p.includes('"status"')))
   assert.ok(broken((h) => h.replace('<td><strong>3</strong></td>', '<td>3</td>')).some((p) => p.includes('exit code 3')))
@@ -167,6 +172,10 @@ test('the landing page shows the one line that installs meowNY, for Linux and fo
   assert.ok(landing.includes('id="install"'), 'the install box, which the header button points at')
   for (const line of Object.values(INSTALL)) assert.ok(landing.includes(`<code>${escapeHtml(line)}</code>`), line)
   assert.ok(landing.includes('<input type="radio" name="os" id="os-linux" checked>'), 'Linux is the tab shown first')
+  assert.ok(landing.includes('<input type="radio" name="do" id="do-install" checked>'), 'install is the tab shown first')
+  for (const action of ['install', 'uninstall']) for (const os of ['linux', 'windows']) assert.ok(landing.includes(`class="line line-${action}-${os}"`), `${action} on ${os}`)
+  for (const line of Object.values(UNINSTALL)) assert.ok(landing.includes(`<code>${escapeHtml(line)}</code>`), line)
+  for (const line of [...Object.values(INSTALL), ...Object.values(UNINSTALL)]) assert.ok(landing.includes(`data-copy="${escapeHtml(line)}"`), `copy ${line}`)
   // The lines fetch scripts that the build puts on the site, from this repository's scripts/.
   for (const file of Object.keys(SCRIPTS)) {
     assert.ok([...Object.values(INSTALL), ...Object.values(UNINSTALL)].some((line) => line.includes(`${SITE}/${file}`)), `a line fetches ${file}`)
@@ -196,7 +205,7 @@ test('every page has the same plain header, and a long page its contents twice: 
   const { pages } = build()
   for (const [file, html] of Object.entries(pages)) {
     assert.ok(/<header class="top">\n<a class="brand" href="index.html">/.test(html), `${file}: the header`)
-    assert.ok(!/<script/i.test(html), `${file}: the site has no script`)
+    assert.ok(!/<script/i.test(noCopyScript(html)), `${file}: the site has no script but its own copy.js`)
   }
   for (const file of ['guide.html', 'cli.html', 'develop.html']) {
     assert.ok(pages[file].includes('<nav class="toc" aria-label="On this page">') && pages[file].includes('<details class="fold">'), file)
@@ -206,7 +215,7 @@ test('every page has the same plain header, and a long page its contents twice: 
 test('a page asks for nothing from anywhere else, and only reaches out with plain links', () => {
   const { pages, css } = build(inputs(), new Set())
   for (const [file, html] of Object.entries(pages)) {
-    assert.ok(!/<script|<iframe|<img|@import|\ssrc=/i.test(html), `${file}: no script, frame, image or source`)
+    assert.ok(!/<script|<iframe|<img|@import|\ssrc=/i.test(noCopyScript(html)), `${file}: no script but copy.js, frame, image or source`)
     assert.deepEqual(
       [...html.matchAll(/<link[^>]*>/g)].map((m) => m[0]),
       ['<link rel="icon" type="image/svg+xml" href="favicon.svg">', '<link rel="stylesheet" href="style.css">'],
@@ -265,4 +274,18 @@ test('the examples show no secret and no real paths', () => {
   assert.ok(!/mny_[0-9a-f]{64}/.test(text), 'a token is in the examples')
   assert.ok(!/\/tmp\/|\.tmp[A-Za-z0-9]{6}/.test(text), 'a temporary path is in the examples')
   assert.ok(!text.includes('a long enough passphrase'))
+})
+
+test('each command has a copy button that copies it without its prompt, hidden until copy.js shows it', () => {
+  const { pages } = build()
+  assert.equal(withoutPrompts('$ meowny status\nPS> irm x | iex\n  $ not a prompt'), 'meowny status\nirm x | iex\n  $ not a prompt')
+  for (const line of Object.values(INSTALL)) assert.ok(pages['guide.html'].includes(`data-copy="${escapeHtml(line)}"`), `the guide copies ${line}`)
+  assert.ok(pages['cli.html'].includes('data-copy="meowny status"'), 'an example command')
+  assert.ok(pages['cli.html'].includes(`data-copy="curl -s -X POST &quot;http://127.0.0.1:$PORT/v1/status&quot; \\\n  -H &quot;Authorization: Bearer $MEOWNY_TOKEN&quot;"`), 'the request, not its reply')
+  assert.ok(!pages['develop.html'].includes('data-copy="ui/'), 'the folder map is not a command')
+  for (const [file, html] of Object.entries(pages)) {
+    for (const [button] of html.matchAll(/<button class="copy"[^>]*>/g)) assert.ok(button.endsWith(' hidden>'), `${file}: ${button}`)
+  }
+  const script = readFileSync(join(here, 'copy.js'), 'utf8')
+  assert.ok(!/fetch|XMLHttpRequest|import|eval|innerHTML/.test(script), 'copy.js only copies')
 })

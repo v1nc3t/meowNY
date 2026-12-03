@@ -426,6 +426,7 @@ footer {
 /* ---- code and tables ---- */
 
 figure.code {
+  position: relative;
   margin: 0 0 1rem;
   border: var(--hairline) solid var(--border);
   background: var(--muted);
@@ -453,6 +454,39 @@ figure.code code {
   background: none;
   font-size: inherit;
   overflow-wrap: normal;
+}
+
+/* The copy button on a command (copy.js shows it): in the block's top right corner. */
+button.copy {
+  height: var(--control-sm);
+  padding: 0 0.5rem;
+  border: var(--hairline) solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+button.copy:hover {
+  color: var(--foreground);
+  border-color: var(--foreground);
+}
+
+button.copy:focus-visible {
+  outline: var(--hairline-2) solid var(--primary);
+  outline-offset: var(--hairline);
+}
+
+figure.code button.copy {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+}
+
+/* The command's last characters stay readable under the button. */
+figure.code:has(button.copy:not([hidden])) pre {
+  padding-right: 4.5rem;
 }
 
 .table-wrap {
@@ -667,8 +701,14 @@ ul.features {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   border-bottom: var(--hairline) solid #2e2e2e;
   background: var(--term-bar);
+}
+
+.tab-group {
+  display: flex;
 }
 
 .tabs input {
@@ -694,6 +734,11 @@ ul.features {
   box-shadow: inset 0 calc(var(--hairline-2) * -1) 0 #22c55e;
 }
 
+/* Uninstall is marked red: the line removes everything. */
+.tabs #do-uninstall:checked + label {
+  box-shadow: inset 0 calc(var(--hairline-2) * -1) 0 #ef4444;
+}
+
 .tabs input:focus-visible + label {
   outline: var(--hairline-2) solid #22c55e;
   outline-offset: calc(var(--hairline-2) * -1);
@@ -710,14 +755,43 @@ ul.features {
   font-size: 0.875rem;
 }
 
-.term:has(#os-linux:checked) .line-linux,
-.term:has(#os-windows:checked) .line-windows {
+.term:has(#do-install:checked):has(#os-linux:checked) .line-install-linux,
+.term:has(#do-install:checked):has(#os-windows:checked) .line-install-windows,
+.term:has(#do-uninstall:checked):has(#os-linux:checked) .line-uninstall-linux,
+.term:has(#do-uninstall:checked):has(#os-windows:checked) .line-uninstall-windows {
   display: flex;
+}
+
+.term .line button.copy {
+  flex: none;
+  margin-left: auto;
+  border-color: #2e2e2e;
+  background: var(--term-bar);
+  color: var(--term-dim);
+}
+
+.term .line button.copy:hover {
+  border-color: var(--term-fg);
+  color: var(--term-fg);
+}
+
+/* What the chosen line does: one paragraph for install, one for uninstall. */
+.install .for-uninstall,
+.install:has(#do-uninstall:checked) .for-install {
+  display: none;
+}
+
+.install:has(#do-uninstall:checked) .for-uninstall {
+  display: block;
 }
 
 .term .prompt {
   color: #22c55e;
   user-select: none;
+}
+
+.term [class*='line-uninstall'] .prompt {
+  color: #ef4444;
 }
 
 /* One click selects the whole line, ready to copy. */

@@ -86,6 +86,7 @@ const SECTIONS = [
     blocks: [
       {
         t: 'code',
+        copy: false, // a map of the folders, not a command
         text: 'ui/          React UI (Vite, TypeScript, Zod); every screen calls Rust through src/api/invoke.ts\nsrc-tauri/   the app and Rust core: database, vault, sync, documents, debts, the command API\n  migrations/  numbered SQL files, never edited once shipped\ncli/         the meowny command line (Rust, one dependency)\ndocs/        the design notes, and site/, which builds this website\nscripts/     checks and helpers: outbound check, android-patch, logo, release',
       },
       {

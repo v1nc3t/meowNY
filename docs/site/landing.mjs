@@ -1,10 +1,11 @@
-// The landing page, kept simple: a headline, the one line that installs meowNY (a tab for Linux and one for Windows, with
-// no script: two radio buttons pick which line shows), a card per system, the dashboard, and what it does.
+// The landing page, kept simple: a headline, the one line that installs or uninstalls meowNY (tabs for install and
+// uninstall, and for Linux and Windows: two pairs of radio buttons pick which line shows, with no script), a card per
+// system, the dashboard, and what it does.
 //
 // Screenshots: shots.mjs; one whose files are not in docs/site/images/ yet shows as an empty frame.
 
 import { readFileSync } from 'node:fs'
-import { escapeHtml, INSTALL, REPO, shell, SPONSOR } from './render.mjs'
+import { copyButton, escapeHtml, INSTALL, REPO, shell, SPONSOR, UNINSTALL } from './render.mjs'
 import { SHOTS, shot } from './shots.mjs'
 
 export { SHOTS }
@@ -37,20 +38,34 @@ const PLATFORMS = [
   ['docker, in a browser', 'your server', [['docker compose up -d', `${REPO}/blob/main/docs/self-host.md`]]],
 ]
 
-/** The install box: a tab per system, each with its one line. A click on the line selects all of it, ready to copy. */
+/** The install box: tabs for install and uninstall, and for Linux and Windows; each pair shows its one line. A click on the
+ * line selects all of it, and its copy button copies it. */
 function installHtml() {
-  const tabs = [
-    ['linux', 'linux', '$', INSTALL.linux],
-    ['windows', 'windows', 'PS>', INSTALL.windows],
+  const actions = [
+    ['install', INSTALL],
+    ['uninstall', UNINSTALL],
   ]
-  const inputs = tabs.map(([id, label], i) => `<input type="radio" name="os" id="os-${id}"${i === 0 ? ' checked' : ''}><label for="os-${id}">${label}</label>`).join('')
-  const lines = tabs
-    .map(([id, , prompt, line]) => `<pre class="line line-${id}"><span class="prompt" aria-hidden="true">${escapeHtml(prompt)}</span><code>${escapeHtml(line)}</code></pre>`)
+  const systems = [
+    ['linux', '$'],
+    ['windows', 'PS>'],
+  ]
+  const group = (name, label, ids) =>
+    `<div class="tab-group" role="radiogroup" aria-label="${label}">` +
+    ids.map((id, i) => `<input type="radio" name="${name}" id="${name}-${id}"${i === 0 ? ' checked' : ''}><label for="${name}-${id}">${id}</label>`).join('') +
+    `</div>`
+  const lines = actions
+    .flatMap(([action, line]) =>
+      systems.map(
+        ([id, prompt]) =>
+          `<pre class="line line-${action}-${id}"><span class="prompt" aria-hidden="true">${escapeHtml(prompt)}</span><code>${escapeHtml(line[id])}</code>${copyButton(line[id])}</pre>`,
+      ),
+    )
     .join('')
   return `<section class="install" id="install" aria-labelledby="install-title">
-<p class="eyebrow" id="install-title">install via terminal</p>
-<div class="term"><div class="tabs">${inputs}</div>${lines}</div>
-<p class="small">Paste it in a terminal (on Windows, in PowerShell). It installs meowNY, or updates it to the latest release when it is already there. Every download is checked against the release's checksums. <a href="${REPO}/tree/main/scripts">Read the scripts</a>.</p>
+<p class="eyebrow" id="install-title">one line in a terminal</p>
+<div class="term"><div class="tabs">${group('do', 'what to do', actions.map(([a]) => a))}${group('os', 'system', systems.map(([id]) => id))}</div>${lines}</div>
+<p class="small for-install">Paste it in a terminal (on Windows, in PowerShell). It installs meowNY, or updates it to the latest release when it is already there. Every download is checked against the release's checksums. <a href="${REPO}/tree/main/scripts">Read the scripts</a>.</p>
+<p class="small for-uninstall"><strong>This removes meowNY and all of its data, and cannot be undone.</strong> It asks you to type DELETE first. Make a backup if you may want the data again. <a href="guide.html#uninstall">What it removes</a>.</p>
 </section>`
 }
 

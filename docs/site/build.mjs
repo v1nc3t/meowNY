@@ -18,7 +18,7 @@ import { buildDevelop } from './develop.mjs'
 import { buildGuide } from './guide.mjs'
 import { landingHtml } from './landing.mjs'
 import { SHOTS, shotFiles } from './shots.mjs'
-import { toHtml, toMarkdown } from './render.mjs'
+import { COPY_SCRIPT, toHtml, toMarkdown } from './render.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const readJson = (relative) => JSON.parse(readFileSync(join(here, relative), 'utf8'))
@@ -32,7 +32,7 @@ export const images = () => new Set(Object.keys(SHOTS).filter((name) => shotFile
 export const SCRIPTS = Object.fromEntries(['install.sh', 'install.ps1', 'uninstall.sh', 'uninstall.ps1'].map((f) => [f, `../../scripts/${f}`]))
 
 /** Files on the site that are not pages. */
-const OTHER_FILES = ['style.css', 'CLI.md', 'favicon.svg', ...Object.keys(SCRIPTS)]
+const OTHER_FILES = ['style.css', 'CLI.md', 'favicon.svg', 'copy.js', ...Object.keys(SCRIPTS)]
 
 const idsOf = (html) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])
 
@@ -44,6 +44,10 @@ export function lintPage(html) {
   for (const [, target] of html.matchAll(/href="#([^"]*)"/g)) {
     if (!ids.includes(target)) problems.push(`a link points at #${target}, which is not on the page`)
   }
+  // The one script allowed is the site's own copy.js, once, in the head.
+  const scripts = html.split(COPY_SCRIPT).length - 1
+  if (scripts !== 1 || !html.includes(`${COPY_SCRIPT}\n</head>`)) problems.push('the page must load copy.js once, in its head')
+  html = html.replace(COPY_SCRIPT, '')
   if (/<script|<iframe|<object|<embed|@import|url\(\s*["']?https?:|<link[^>]+href="https?:|\ssrc="(https?:)?\/\//i.test(html)) problems.push('the page loads something from outside itself')
   for (const [, src] of html.matchAll(/\s(?:src|srcset)="([^"]*)"/g)) {
     if (!/^images\/[a-z-]+\.png$/.test(src)) problems.push(`the page loads ${src}, which is not one of the site's pictures`)
@@ -125,6 +129,7 @@ function main() {
   writeFileSync(join(site, 'style.css'), built.css)
   writeFileSync(join(site, 'CLI.md'), built.markdown)
   copyFileSync(join(here, '../../ui/public/favicon.svg'), join(site, 'favicon.svg'))
+  copyFileSync(join(here, 'copy.js'), join(site, 'copy.js'))
   for (const [file, source] of Object.entries(SCRIPTS)) copyFileSync(join(here, source), join(site, file))
   if (built.shots.size) {
     mkdirSync(join(site, 'images'), { recursive: true })
@@ -132,7 +137,7 @@ function main() {
   }
   // The pages are plain files; GitHub must not run them through Jekyll.
   writeFileSync(join(site, '.nojekyll'), '')
-  console.log(`docs: wrote docs/site/_site/ (${[...Object.keys(built.pages), 'CLI.md', ...Object.keys(SCRIPTS)].join(', ')})`)
+  console.log(`docs: wrote docs/site/_site/ (${[...Object.keys(built.pages), 'CLI.md', 'copy.js', ...Object.keys(SCRIPTS)].join(', ')})`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main()

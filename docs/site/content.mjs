@@ -6,6 +6,9 @@
 
 import { REPO } from './render.mjs'
 
+/** The HTTP API example's request, which its copy button copies without the reply shown under it. */
+const STATUS_CURL = 'curl -s -X POST "http://127.0.0.1:$PORT/v1/status" \\\n  -H "Authorization: Bearer $MEOWNY_TOKEN"'
+
 /** What each error code means, in a few words. A test fails if the program has a code that is not here. */
 const MEANINGS = {
   usage: 'Wrong flags, or a delete without `--yes`. Try `--help`.',
@@ -177,7 +180,12 @@ export function buildPage({ commands: data, examples: recorded, routes }) {
           'Bodies up to 1 MiB; `documents.add` up to 35 MiB.',
         ],
       },
-      { t: 'code', label: 'Ask the app for its status', text: `curl -s -X POST "http://127.0.0.1:$PORT/v1/status" \\\n  -H "Authorization: Bearer $MEOWNY_TOKEN"\n\n{"data":${statusJson},"ok":true}` },
+      {
+        t: 'code',
+        label: 'Ask the app for its status',
+        text: `${STATUS_CURL}\n\n{"data":${statusJson},"ok":true}`,
+        copy: STATUS_CURL,
+      },
       { t: 'table', head: ['Route', 'Token', 'Arguments', 'What it does'], rows: httpRows, cls: 'routes' },
     ],
   }
