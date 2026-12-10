@@ -370,13 +370,13 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "incomeTotal: 6480.00\ntotal: 2339.98\nunknown: 5\n\npayments\nname               amount  category       categoryId  daysOverdue  dueDate     income  recurringId\nYoga class          32.00  Entertainment           8          120  2026-08-05  false            11\nMobile top-up           -  Utilities              10           91  2026-09-03  false            12\nYoga class          32.00  Entertainment           8           89  2026-09-05  false            11\nMobile top-up           -  Utilities              10           61  2026-10-03  false            12\nYoga class          32.00  Entertainment           8           59  2026-10-05  false            11\nCleaning service    30.00  Utilities             …",
+        "stdout": "incomeTotal: 6480.00\ntotal: 2436.97\nunknown: 6\n\npayments\nname               amount  category       categoryId  daysOverdue  dueDate     income  recurringId\nYoga class          32.00  Entertainment           8          127  2026-08-05  false            11\nMobile top-up           -  Utilities              10           98  2026-09-03  false            12\nYoga class          32.00  Entertainment           8           96  2026-09-05  false            11\nMobile top-up           -  Utilities              10           68  2026-10-03  false            12\nYoga class          32.00  Entertainment           8           66  2026-10-05  false            11\nCleaning service    30.00  Utilities             …",
         "truncated": true
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"incomeTotal\":\"6480.00\",\"payments\":[{\"amount\":\"32.00\",\"category\":\"Entertainment\",\"categoryId\":\"8\",\"daysOverdue\":120,\"dueDate\":\"2026-08-05\",\"income\":false,\"name\":\"Yoga class\",\"recurringId\":\"11\"},{\"amount\":null,\"category\":\"Utilities\",\"categoryId\":\"10\",\"daysOverdue\":91,\"dueDate\":\"2026-09-03\",\"income\":false,\"name\":\"Mobile top-up\",\"recurringId\":\"12\"},{\"amount\":\"32.00\",\"category\":\"Entertainment\",\"categoryId\":\"8\",\"daysOverdue\":89,\"dueDate\":\"2026-09-05\",\"income\":false,\"name\":\"Yoga class\",\"recurringId\":\"11\"},{\"amount\":null,\"category\":\"Utilities\",\"categoryId\":\"10\",\"daysOverdue\":61,\"dueDate\":\"2026-10-03\",\"income\":false,\"name\":\"Mobile top-up\",\"recurringId\":\"12\"},{\"amount\":\"32.00\",\"category\":\"Entertainm…",
+        "stdout": "{\"incomeTotal\":\"6480.00\",\"payments\":[{\"amount\":\"32.00\",\"category\":\"Entertainment\",\"categoryId\":\"8\",\"daysOverdue\":127,\"dueDate\":\"2026-08-05\",\"income\":false,\"name\":\"Yoga class\",\"recurringId\":\"11\"},{\"amount\":null,\"category\":\"Utilities\",\"categoryId\":\"10\",\"daysOverdue\":98,\"dueDate\":\"2026-09-03\",\"income\":false,\"name\":\"Mobile top-up\",\"recurringId\":\"12\"},{\"amount\":\"32.00\",\"category\":\"Entertainment\",\"categoryId\":\"8\",\"daysOverdue\":96,\"dueDate\":\"2026-09-05\",\"income\":false,\"name\":\"Yoga class\",\"recurringId\":\"11\"},{\"amount\":null,\"category\":\"Utilities\",\"categoryId\":\"10\",\"daysOverdue\":68,\"dueDate\":\"2026-10-03\",\"income\":false,\"name\":\"Mobile top-up\",\"recurringId\":\"12\"},{\"amount\":\"32.00\",\"category\":\"Entertainm…",
         "truncated": true
       }
     },
@@ -400,12 +400,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "today: 2026-12-03\n\ndue\nname                                               dueOn       personId\nSorin                                              2026-11-28         4\nTomás                                              2026-11-29         2\nMarta                                              2026-11-30         1\nBob                                                2026-11-30         7\nAlexandra-Maria Constantinescu (tennis club mate)  2026-12-01         5\nAnna                                               2026-12-01         6\n\nupcoming\ncount  date\n    1  2026-12-05\n    1  2026-12-06\n    2  2026-12-07\n    2  2026-12-08\n"
+        "stdout": "today: 2026-12-10\n\ndue\nname                                               dueOn       personId\nSorin                                              2026-12-05         4\nTomás                                              2026-12-06         2\nMarta                                              2026-12-07         1\nBob                                                2026-12-07         7\nAlexandra-Maria Constantinescu (tennis club mate)  2026-12-08         5\nAnna                                               2026-12-08         6\n\nupcoming\ncount  date\n    1  2026-12-12\n    1  2026-12-13\n    2  2026-12-14\n    2  2026-12-15\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"due\":[{\"dueOn\":\"2026-11-28\",\"name\":\"Sorin\",\"personId\":\"4\"},{\"dueOn\":\"2026-11-29\",\"name\":\"Tomás\",\"personId\":\"2\"},{\"dueOn\":\"2026-11-30\",\"name\":\"Marta\",\"personId\":\"1\"},{\"dueOn\":\"2026-11-30\",\"name\":\"Bob\",\"personId\":\"7\"},{\"dueOn\":\"2026-12-01\",\"name\":\"Alexandra-Maria Constantinescu (tennis club mate)\",\"personId\":\"5\"},{\"dueOn\":\"2026-12-01\",\"name\":\"Anna\",\"personId\":\"6\"}],\"today\":\"2026-12-03\",\"upcoming\":[{\"count\":1,\"date\":\"2026-12-05\"},{\"count\":1,\"date\":\"2026-12-06\"},{\"count\":2,\"date\":\"2026-12-07\"},{\"count\":2,\"date\":\"2026-12-08\"}]}\n"
+        "stdout": "{\"due\":[{\"dueOn\":\"2026-12-05\",\"name\":\"Sorin\",\"personId\":\"4\"},{\"dueOn\":\"2026-12-06\",\"name\":\"Tomás\",\"personId\":\"2\"},{\"dueOn\":\"2026-12-07\",\"name\":\"Marta\",\"personId\":\"1\"},{\"dueOn\":\"2026-12-07\",\"name\":\"Bob\",\"personId\":\"7\"},{\"dueOn\":\"2026-12-08\",\"name\":\"Alexandra-Maria Constantinescu (tennis club mate)\",\"personId\":\"5\"},{\"dueOn\":\"2026-12-08\",\"name\":\"Anna\",\"personId\":\"6\"}],\"today\":\"2026-12-10\",\"upcoming\":[{\"count\":1,\"date\":\"2026-12-12\"},{\"count\":1,\"date\":\"2026-12-13\"},{\"count\":2,\"date\":\"2026-12-14\"},{\"count\":2,\"date\":\"2026-12-15\"}]}\n"
       }
     },
     "debts summary": {
@@ -428,7 +428,7 @@
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"alreadyThere\":false,\"createdAt\":\"2026-12-03T14:46:08.215Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
+        "stdout": "{\"alreadyThere\":false,\"createdAt\":\"2026-12-10T01:33:47.128Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
       }
     },
     "documents delete": {
@@ -460,12 +460,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "limit: 50\noffset: 0\ntotal: 1\n\ndocuments\nid  name                createdAt                 documentDate  hasFile  keepOnPhone  linkCount  mediaType        sha256                                                        sizeBytes\n 1  boiler-receipt.pdf  2026-12-03T14:46:08.215Z  2026-10-01    true     false                0  application/pdf  735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0fe…         45\n"
+        "stdout": "limit: 50\noffset: 0\ntotal: 1\n\ndocuments\nid  name                createdAt                 documentDate  hasFile  keepOnPhone  linkCount  mediaType        sha256                                                        sizeBytes\n 1  boiler-receipt.pdf  2026-12-10T01:33:47.128Z  2026-10-01    true     false                0  application/pdf  735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0fe…         45\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"documents\":[{\"createdAt\":\"2026-12-03T14:46:08.215Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}],\"limit\":50,\"offset\":0,\"total\":1}\n"
+        "stdout": "{\"documents\":[{\"createdAt\":\"2026-12-10T01:33:47.128Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}],\"limit\":50,\"offset\":0,\"total\":1}\n"
       }
     },
     "documents show": {
@@ -473,12 +473,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "createdAt: 2026-12-03T14:46:08.215Z\ndocumentDate: 2026-10-01\nhasFile: true\nid: 1\nkeepOnPhone: false\nlinkCount: 0\nmediaType: application/pdf\nname: boiler-receipt.pdf\nsha256: 735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\nsizeBytes: 45\n\nlinks\n(none)\n"
+        "stdout": "createdAt: 2026-12-10T01:33:47.128Z\ndocumentDate: 2026-10-01\nhasFile: true\nid: 1\nkeepOnPhone: false\nlinkCount: 0\nmediaType: application/pdf\nname: boiler-receipt.pdf\nsha256: 735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\nsizeBytes: 45\n\nlinks\n(none)\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"createdAt\":\"2026-12-03T14:46:08.215Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"links\":[],\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
+        "stdout": "{\"createdAt\":\"2026-12-10T01:33:47.128Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":false,\"linkCount\":0,\"links\":[],\"mediaType\":\"application/pdf\",\"name\":\"boiler-receipt.pdf\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
       }
     },
     "documents unlink": {
@@ -494,7 +494,7 @@
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"createdAt\":\"2026-12-03T14:46:08.215Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":true,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"Boiler repair\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
+        "stdout": "{\"createdAt\":\"2026-12-10T01:33:47.128Z\",\"documentDate\":\"2026-10-01\",\"hasFile\":true,\"id\":\"1\",\"keepOnPhone\":true,\"linkCount\":0,\"mediaType\":\"application/pdf\",\"name\":\"Boiler repair\",\"sha256\":\"735a7713978716d1e65eb6bf069e2f410eb72ec5b285861be417aeca0feeb935\",\"sizeBytes\":45}\n"
       }
     },
     "export csv": {
@@ -518,7 +518,7 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "bytes: 35358\npath: /home/you/debts.json\n"
+        "stdout": "bytes: 38267\npath: /home/you/debts.json\n"
       }
     },
     "export pdf": {
@@ -534,12 +534,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "accounts: 5\nbudgets: 14\ncategories: 17\ndebtHistory: 24\ndocuments: 0\nduePayments: 24\nexpense: 22923.64\nfirstDate: 2026-01-01\nhistory: 0\nincome: 31745.66\nlastDate: 2026-09-29\nledger: 0\npeople: 1\nrecurring: 13\nsplitBills: 10\nstashEntries: 0\nstashes: 0\ntransactions: 279\ntransfers: 0\n"
+        "stdout": "accounts: 5\nbudgets: 14\ncategories: 17\ndebtHistory: 24\ndocuments: 0\nduePayments: 29\nexpense: 22923.64\nfirstDate: 2026-01-01\nhistory: 0\nincome: 31745.66\nlastDate: 2026-09-29\nledger: 0\npeople: 1\nrecurring: 13\nsplitBills: 10\nstashEntries: 0\nstashes: 0\ntransactions: 279\ntransfers: 0\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"accounts\":5,\"budgets\":14,\"categories\":17,\"debtHistory\":24,\"documents\":0,\"duePayments\":24,\"expense\":\"22923.64\",\"firstDate\":\"2026-01-01\",\"history\":0,\"income\":\"31745.66\",\"lastDate\":\"2026-09-29\",\"ledger\":0,\"people\":1,\"recurring\":13,\"splitBills\":10,\"stashEntries\":0,\"stashes\":0,\"transactions\":279,\"transfers\":0}\n"
+        "stdout": "{\"accounts\":5,\"budgets\":14,\"categories\":17,\"debtHistory\":24,\"documents\":0,\"duePayments\":29,\"expense\":\"22923.64\",\"firstDate\":\"2026-01-01\",\"history\":0,\"income\":\"31745.66\",\"lastDate\":\"2026-09-29\",\"ledger\":0,\"people\":1,\"recurring\":13,\"splitBills\":10,\"stashEntries\":0,\"stashes\":0,\"transactions\":279,\"transfers\":0}\n"
       }
     },
     "export xlsx": {
@@ -547,7 +547,7 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "bytes: 43428\npath: /home/you/budget.xlsx\n"
+        "stdout": "bytes: 43662\npath: /home/you/budget.xlsx\n"
       }
     },
     "ledger add": {
@@ -705,7 +705,7 @@
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"accountId\":\"1\",\"amount\":\"20.00\",\"categoryId\":\"18\",\"description\":null,\"endDate\":\"2026-12-03\",\"id\":\"14\",\"intervalCount\":1,\"intervalUnit\":\"MONTH\",\"isActive\":false,\"name\":\"Vet plan plus\",\"nextDueDate\":\"2026-12-20\",\"split\":null,\"startDate\":\"2026-10-20\"}\n"
+        "stdout": "{\"accountId\":\"1\",\"amount\":\"20.00\",\"categoryId\":\"18\",\"description\":null,\"endDate\":\"2026-12-10\",\"id\":\"14\",\"intervalCount\":1,\"intervalUnit\":\"MONTH\",\"isActive\":false,\"name\":\"Vet plan plus\",\"nextDueDate\":\"2026-12-20\",\"split\":null,\"startDate\":\"2026-10-20\"}\n"
       }
     },
     "recurring list": {
@@ -784,7 +784,7 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"cli\":{\"api\":1,\"name\":\"meowny\",\"version\":\"1.0.5\"},\"commands\":[{\"command\":\"status\",\"confirm\":false,\"destructive\":false,\"flags\":[],\"positional\":null,\"route\":\"status\",\"scope\":\"read\",\"summary\":\"The app version, the API version and the scope of the token used.\",\"usage\":\"meowny status\"},{\"command\":\"schema\",\"confirm\":false,\"destructive\":false,\"flags\":[],\"positional\":null,\"route\":\"schema\",\"scope\":\"read\",\"summary\":\"Every route with its scope and arguments, so a client can discover them.\",\"usage\":\"meowny schema\"},{\"command\":\"today\",\"confirm\":false,\"destructive\":false,\"flags\":[],\"positional\":null,\"route\":\"today\",\"scope\":\"read\",\"summary\":\"Today's date and the current month in the time zone set in the a…",
+        "stdout": "{\"cli\":{\"api\":1,\"name\":\"meowny\",\"version\":\"1.0.6\"},\"commands\":[{\"command\":\"status\",\"confirm\":false,\"destructive\":false,\"flags\":[],\"positional\":null,\"route\":\"status\",\"scope\":\"read\",\"summary\":\"The app version, the API version and the scope of the token used.\",\"usage\":\"meowny status\"},{\"command\":\"schema\",\"confirm\":false,\"destructive\":false,\"flags\":[],\"positional\":null,\"route\":\"schema\",\"scope\":\"read\",\"summary\":\"Every route with its scope and arguments, so a client can discover them.\",\"usage\":\"meowny schema\"},{\"command\":\"today\",\"confirm\":false,\"destructive\":false,\"flags\":[],\"positional\":null,\"route\":\"today\",\"scope\":\"read\",\"summary\":\"Today's date and the current month in the time zone set in the a…",
         "truncated": true
       }
     },
@@ -1059,12 +1059,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "api: 1\napp: meowny\nschemaVersion: 22\nscope: read\nversion: 1.0.5\n"
+        "stdout": "api: 1\napp: meowny\nschemaVersion: 22\nscope: read\nversion: 1.0.6\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"api\":1,\"app\":\"meowny\",\"schemaVersion\":22,\"scope\":\"read\",\"version\":\"1.0.5\"}\n"
+        "stdout": "{\"api\":1,\"app\":\"meowny\",\"schemaVersion\":22,\"scope\":\"read\",\"version\":\"1.0.6\"}\n"
       }
     },
     "today": {
@@ -1072,12 +1072,12 @@
       "human": {
         "exit": 0,
         "stderr": "",
-        "stdout": "date: 2026-12-03\nmonth: 2026-12\n"
+        "stdout": "date: 2026-12-10\nmonth: 2026-12\n"
       },
       "json": {
         "exit": 0,
         "stderr": "",
-        "stdout": "{\"date\":\"2026-12-03\",\"month\":\"2026-12\"}\n"
+        "stdout": "{\"date\":\"2026-12-10\",\"month\":\"2026-12\"}\n"
       }
     },
     "transactions create": {
