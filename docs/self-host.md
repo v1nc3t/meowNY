@@ -65,7 +65,7 @@ All are environment variables. The image sets the first four.
 | `MEOWNY_WEB_DIR` | `/app/web` | The built page (`ui/dist`, built with `MEOWNY_SERVED=1`). |
 | `MEOWNY_COOKIE_SECURE` | `auto` | `auto` marks the cookie `Secure` when the proxy sends `X-Forwarded-Proto: https`. `true` always does; `false` never does. |
 | `MEOWNY_MAX_UPLOAD_MB` | `1024` | The largest file you can upload (a backup to restore). |
-| `MEOWNY_THREADS` | `8` | Requests handled at the same time. |
+| `MEOWNY_THREADS` | `64` | Requests handled at the same time (2 to 256). A connection that sends nothing for 20 seconds is closed. |
 
 ## What differs from the desktop app
 

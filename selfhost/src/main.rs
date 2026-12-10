@@ -27,6 +27,9 @@ use app::{App, Outcome};
 
 /// The largest JSON body of a command. A document is sent in base64 chunks well under this.
 const MAX_JSON_BODY: u64 = 32 * 1024 * 1024;
+/// Before sign-in only the small commands of the lock screen run, so a browser that is not signed in sends this much at most:
+/// anyone who can reach the page cannot make each worker hold `MAX_JSON_BODY`.
+const MAX_OPEN_BODY: u64 = 64 * 1024;
 const IDLE_CHECK_EVERY: Duration = Duration::from_secs(5);
 const SCHEDULE_CHECK_EVERY: Duration = Duration::from_secs(60);
 
@@ -64,7 +67,7 @@ impl Config {
             backups,
             web: PathBuf::from(env("MEOWNY_WEB_DIR").unwrap_or_else(|| "/app/web".into())),
             max_upload: number("MEOWNY_MAX_UPLOAD_MB", 1024)?.saturating_mul(1024 * 1024),
-            threads: number("MEOWNY_THREADS", 8)?.clamp(2, 64) as usize,
+            threads: number("MEOWNY_THREADS", 64)?.clamp(2, 256) as usize,
             secure_cookie,
         })
     }
@@ -223,11 +226,12 @@ fn api(app: &App, config: &Config, request: Request, method: &Method, rest: &str
     let upload = request_header(&request, "X-Meowny-Upload").map(str::to_string);
     let https = request_header(&request, "X-Forwarded-Proto").is_some_and(|p| p.eq_ignore_ascii_case("https"));
     let mut request = request;
-    if request.body_length().is_some_and(|n| n as u64 > MAX_JSON_BODY) {
+    let limit = if app.signed_in(session.as_deref()) { MAX_JSON_BODY } else { MAX_OPEN_BODY };
+    if request.body_length().is_some_and(|n| n as u64 > limit) {
         return failure(request, 413, "too_large");
     }
     let mut body = Vec::new();
-    if request.as_reader().take(MAX_JSON_BODY + 1).read_to_end(&mut body).is_err() || body.len() as u64 > MAX_JSON_BODY {
+    if request.as_reader().take(limit + 1).read_to_end(&mut body).is_err() || body.len() as u64 > limit {
         return failure(request, 413, "too_large");
     }
     let args = if body.iter().all(u8::is_ascii_whitespace) {
@@ -256,4 +260,27 @@ fn api(app: &App, config: &Config, request: Request, method: &Method, rest: &str
         response = response.with_header(header("Set-Cookie", &cookie));
     }
     respond(request, response);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    /// tiny_http reads what a request's body has left when the request is dropped. 0.12.0 allocated all of it at once, so this
+    /// one request aborted the server (selfhost/vendor/tiny_http has the fix).
+    #[test]
+    fn a_huge_body_that_is_never_read_does_not_bring_the_server_down() {
+        let server = Server::http("127.0.0.1:0").unwrap();
+        let address = server.server_addr().to_ip().unwrap();
+        let mut client = std::net::TcpStream::connect(address).unwrap();
+        client.write_all(b"POST /api/invoke/x HTTP/1.1\r\nHost: x\r\nContent-Length: 1000000000000\r\n\r\n{}").unwrap();
+        let request = server.recv().unwrap();
+        let answering = std::thread::spawn(move || failure(request, 413, "too_large"));
+        let mut answer = [0u8; 12];
+        std::io::Read::read_exact(&mut client, &mut answer).unwrap();
+        assert_eq!(&answer, b"HTTP/1.1 413");
+        drop(client);
+        answering.join().unwrap();
+    }
 }

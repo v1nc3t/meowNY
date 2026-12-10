@@ -24,6 +24,7 @@ url-literal src-tauri/src/api/tests.rs  # tests: Origin values of web pages, whi
 # after the person gave it a token. It never talks to anything else and has no network crate.
 std-net cli/src/client.rs  # connects to the app's command API on 127.0.0.1 only
 listener cli/src/run.rs  # tests: a stand-in for the app on 127.0.0.1
+std-net selfhost/src/main.rs  # a test: a client of the server's own listener on 127.0.0.1
 
 # The phone sync (phase 8, docs/sync-design.md). The desktop listens only while a window is open for one QR code (about two minutes),
 # on the one home-network address that is in the code, and takes one connection that proves two secrets; everything else is closed

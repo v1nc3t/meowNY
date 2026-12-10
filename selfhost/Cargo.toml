@@ -19,5 +19,10 @@ tiny_http = "0.12.0"
 serde_json = "1.0.154"
 chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
 
+# tiny_http 0.12.0 (the latest, unmaintained since 2023) with two fixes, marked `meowNY:` in vendor/tiny_http/src: a request with a
+# huge Content-Length that was answered unread aborted the process, and a connection that sent nothing held a thread for ever.
+[patch.crates-io]
+tiny_http = { path = "vendor/tiny_http" }
+
 [dev-dependencies]
 tempfile = "3.27.0"
