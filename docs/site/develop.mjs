@@ -54,7 +54,7 @@ const SECTIONS = [
         ],
       },
       { t: 'h3', id: 'ios', text: 'iPhone' },
-      { t: 'p', text: `You need a Mac with Xcode and \`rustup target add aarch64-apple-ios\`. ${file('src-tauri/Info.ios.plist')} holds the camera, photo and local network texts.` },
+      { t: 'p', text: `Not built by CI or released for now; the code is kept for later. You need a Mac with Xcode and \`rustup target add aarch64-apple-ios\`. ${file('src-tauri/Info.ios.plist')} holds the camera, photo and local network texts.` },
       {
         t: 'ol',
         items: ['Make the Xcode project: `npx tauri ios init`.', 'Build the unsigned IPA: `npx tauri ios build --target aarch64 --no-sign`. It lands in `src-tauri/gen/apple/build/arm64/meowNY.ipa`.'],
@@ -167,9 +167,9 @@ const SECTIONS = [
       {
         t: 'ul',
         items: [
-          'The Linux `.deb` and AppImage, the Windows installer, a signed APK and the unsigned IPA.',
+          'The Linux `.deb` and AppImage, the Windows installer and a signed APK.',
           'The command line for Linux and Windows.',
-          '`SHA256SUMS`, a build attestation per file and `altstore.json`.',
+          '`SHA256SUMS` and a build attestation per file.',
           'If a build fails, fix it and release the next patch version.',
         ],
       },
@@ -181,7 +181,7 @@ const SECTIONS = [
       },
       { t: 'code', label: 'both steps', text: 'keytool -genkeypair -v -keystore ~/meowny-release.keystore -alias meowny \\\n  -keyalg RSA -keysize 4096 -validity 10000 -storetype PKCS12\nbase64 -w0 ~/meowny-release.keystore | gh secret set ANDROID_KEYSTORE_BASE64\ngh secret set ANDROID_KEYSTORE_PASSWORD\ngh secret set ANDROID_KEY_ALIAS --body meowny' },
       { t: 'p', text: 'Not done yet:' },
-      { t: 'ul', items: ['Signed Windows installers (a paid certificate).', 'macOS (notarisation needs a paid Apple account).', 'Updates from inside the desktop app.'] },
+      { t: 'ul', items: ['Signed Windows installers (a paid certificate).', 'macOS and iPhone (both need a paid Apple account).', 'Updates from inside the desktop app.'] },
     ],
   },
   {

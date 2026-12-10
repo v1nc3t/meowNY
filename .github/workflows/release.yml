@@ -10,7 +10,6 @@ name: Release
 #   Linux    meowNY_<v>_amd64.deb (installs meowny-desktop and the meowny command line) and meowNY_<v>_amd64.AppImage
 #   Windows  meowNY_<v>_x64-setup.exe
 #   Android  meowNY_<v>_android.apk, signed with the release key from the repository secrets
-#   iPhone   meowNY_<v>_iphone.ipa, unsigned (AltStore or SideStore sign it on the phone), and altstore.json for updates
 #   and      the meowny command line for Linux and Windows, SHA256SUMS, and a build attestation for every file
 # The desktop installers are not signed yet, so Windows shows a SmartScreen warning the first time.
 on:
@@ -321,53 +320,8 @@ jobs:
           path: out/*
           if-no-files-found: error
 
-  ios:
-    needs: version
-    if: ${{ !failure() && !cancelled() }}
-    # Xcode 26, as in ci.yml (release builds fail to link on Xcode 27 until tauri PR #16246 ships).
-    runs-on: macos-26
-    timeout-minutes: 60
-    env:
-      V: ${{ needs.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.version.outputs.ref }}
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios
-
-      - run: npm ci
-
-      - name: Make the iOS project
-        run: |
-          npx tauri ios init --ci --skip-targets-install
-          npx tauri icon src-tauri/icons/logo-ios.png --ios-color '#ffffff'
-
-      - name: Build the IPA
-        run: npx tauri ios build --ci --target aarch64 --no-sign
-
-      - name: Collect the files
-        run: |
-          mkdir out
-          cp src-tauri/gen/apple/build/arm64/*.ipa "out/meowNY_${V}_iphone.ipa"
-          ls -la out
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios
-          path: out/*
-          if-no-files-found: error
-
   publish:
-    needs: [version, linux, windows, android, ios]
+    needs: [version, linux, windows, android]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -387,10 +341,9 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Checksums and the AltStore source
+      - name: Checksums
         working-directory: dist
         run: |
-          python3 ../scripts/altstore-source.py "$V" "meowNY_${V}_iphone.ipa" > altstore.json
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
 
@@ -409,7 +362,6 @@ jobs:
           | Linux | \`sudo apt install ./meowNY_${V}_amd64.deb\` (also puts \`meowny\` on the PATH), or make the AppImage executable and run it | Install the new file the same way |
           | Windows | Run \`meowNY_${V}_x64-setup.exe\`. The installer is not signed yet: on the SmartScreen warning choose *More info*, then *Run anyway* | Run the new installer |
           | Android | Open \`meowNY_${V}_android.apk\` on the phone | Add this repository to [Obtainium](https://github.com/ImranR98/Obtainium), or open the new APK |
-          | iPhone | In AltStore or SideStore add the source \`https://github.com/v1nc3t/meowNY/releases/latest/download/altstore.json\` and install meowNY | AltStore offers each new version |
 
           Check a download: \`sha256sum -c SHA256SUMS --ignore-missing\`, or \`gh attestation verify FILE --repo v1nc3t/meowNY\`.
           EOF

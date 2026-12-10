@@ -64,8 +64,8 @@ jobs:
       - name: Uninstall script tests
         run: sh scripts/uninstall.test.sh
 
-  # The Rust tests (app and command line) and a debug build. Pull requests build on Linux only (a few minutes); macOS and
-  # Windows are slower (OpenSSL is compiled from source, about 10 minutes on Windows), so they run when code reaches main.
+  # The Rust tests (app and command line) and a debug build. Pull requests build on Linux only (a few minutes); Windows is
+  # slower (OpenSSL is compiled from source, about 10 minutes), so it runs when code reaches main. No macOS build for now.
   desktop:
     if: github.event_name != 'schedule'
     name: desktop (${{ matrix.os }})
@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-latest","bundle":"deb"}]' || '[{"os":"ubuntu-latest","bundle":"deb"},{"os":"macos-latest","bundle":"app"},{"os":"windows-latest","bundle":"nsis"}]') }}
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-latest","bundle":"deb"}]' || '[{"os":"ubuntu-latest","bundle":"deb"},{"os":"windows-latest","bundle":"nsis"}]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -230,49 +230,6 @@ jobs:
         with:
           name: meowny-android-debug
           path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
-          if-no-files-found: error
-
-  # The phone app for iPhone: an unsigned IPA for AltStore or SideStore, which sign it on the phone (artifact
-  # meowny-ios-unsigned). Xcode 26: release builds fail to link on Xcode 27 until Tauri ships its fix (tauri PR #16246).
-  ios:
-    if: github.event_name != 'schedule'
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-          cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - run: npm ci
-
-      # The Xcode project is generated, not kept in git. `ios build` merges src-tauri/Info.ios.plist (the camera and home
-      # network texts) into it. The icon is the logo's coin on white: iOS has no clear icons (scripts/logo.py).
-      - name: Make the iOS project
-        run: |
-          npx tauri ios init --ci --skip-targets-install
-          npx tauri icon src-tauri/icons/logo-ios.png --ios-color '#ffffff'
-
-      - name: Build the IPA
-        run: npx tauri ios build --ci --target aarch64 --no-sign
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: meowny-ios-unsigned
-          path: src-tauri/gen/apple/build/arm64/*.ipa
           if-no-files-found: error
 
   # Known advisories in the dependencies, and secrets in the history. Also weekly, on its own.
