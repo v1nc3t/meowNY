@@ -2,7 +2,7 @@
 //! normal transaction (see `pay`). Due dates always come from `start_date`, never from the
 //! previous due date, so "monthly from 31 Jan" gives 28 Feb, 31 Mar and does not drift.
 
-use chrono::{Days, Months, NaiveDate};
+use chrono::{Datelike, Days, Months, NaiveDate};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
@@ -133,14 +133,27 @@ pub fn due_date(start: NaiveDate, unit: Unit, count: u32, k: u32) -> Option<Naiv
     }
 }
 
+/// A step close before the first occurrence on or after `date`: every earlier one falls before `date`. Counting from the start instead
+/// takes millions of steps for a start in the year 1, which a synced row may have.
+fn step_before(start: NaiveDate, unit: Unit, count: u32, date: NaiveDate) -> u32 {
+    let months = || i64::from(date.year() - start.year()) * 12 + i64::from(date.month()) - i64::from(start.month());
+    let (distance, step) = match unit {
+        Unit::Day => ((date - start).num_days(), 1),
+        Unit::Week => ((date - start).num_days(), 7),
+        Unit::Month => (months(), 1),
+        Unit::Year => (months(), 12),
+    };
+    u32::try_from(distance / (step * i64::from(count.max(1))) - 1).unwrap_or(0)
+}
+
 /// The first occurrence on or after `date`.
 pub fn first_on_or_after(start: NaiveDate, unit: Unit, count: u32, date: NaiveDate) -> Option<NaiveDate> {
-    (0..).map_while(|k| due_date(start, unit, count, k)).find(|due| *due >= date)
+    (step_before(start, unit, count, date)..).map_while(|k| due_date(start, unit, count, k)).find(|due| *due >= date)
 }
 
 /// The first occurrence after `date`.
 pub fn next_after(start: NaiveDate, unit: Unit, count: u32, date: NaiveDate) -> Option<NaiveDate> {
-    (0..).map_while(|k| due_date(start, unit, count, k)).find(|due| *due > date)
+    (step_before(start, unit, count, date)..).map_while(|k| due_date(start, unit, count, k)).find(|due| *due > date)
 }
 
 const COLUMNS: &str = "id, category_id, name, description, amount_minor, start_date, interval_unit, \
@@ -591,6 +604,32 @@ mod tests {
         assert_eq!(first_on_or_after(start, Unit::Month, 1, d("2026-02-28")).unwrap().to_string(), "2026-02-28");
         assert_eq!(first_on_or_after(start, Unit::Month, 1, d("2026-03-01")).unwrap().to_string(), "2026-03-31");
         assert_eq!(first_on_or_after(start, Unit::Month, 1, d("2025-01-01")).unwrap().to_string(), "2026-01-31");
+    }
+
+    #[test]
+    fn the_next_occurrence_is_the_one_that_counting_from_the_start_finds() {
+        for start in ["2023-12-31", "2024-01-30", "2024-02-29", "2025-06-15"].map(d) {
+            for unit in [Unit::Day, Unit::Week, Unit::Month, Unit::Year] {
+                for count in [1, 2, 3, 13] {
+                    for date in d("2023-11-01").iter_days().take(1500) {
+                        let counted = |wanted: &dyn Fn(NaiveDate) -> bool| (0..).map_while(|k| due_date(start, unit, count, k)).find(|due| wanted(*due));
+                        assert_eq!(next_after(start, unit, count, date), counted(&|due| due > date), "{start} {unit:?} {count} {date}");
+                        assert_eq!(first_on_or_after(start, unit, count, date), counted(&|due| due >= date), "{start} {unit:?} {count} {date}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_start_in_the_year_1_takes_no_longer_than_any_other() {
+        let started = std::time::Instant::now();
+        let mut day = d("8000-01-01");
+        for _ in 0..20_000 {
+            day = next_after(d("0001-01-01"), Unit::Day, 1, day).unwrap();
+        }
+        assert_eq!(day, d("8000-01-01") + chrono::Days::new(20_000));
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
     }
 
     fn db() -> (Connection, i64, i64) {
