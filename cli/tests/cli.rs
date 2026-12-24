@@ -260,13 +260,62 @@ fn an_app_that_is_not_running_or_has_the_api_off_is_exit_1() {
     assert!(out.error()["message"].as_str().unwrap().contains("Settings"));
     // A leftover file from a crash points at a port nobody listens on.
     let closed = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
-    std::fs::write(&file, format!(r#"{{"api":1,"port":{closed}}}"#)).unwrap();
+    std::fs::write(&file, format!(r#"{{"api":1,"port":{closed},"key":"{}"}}"#, "ab".repeat(32))).unwrap();
     assert_eq!(failed(&app, &app.read, &["status"]), (1, "app_unavailable".into()));
+    // An app of the version before the key in the file, which cannot prove itself: it runs, and the token is not sent.
+    let old = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    std::fs::write(&file, format!(r#"{{"api":1,"port":{}}}"#, old.local_addr().unwrap().port())).unwrap();
+    let out = run(&app, &app.read, &["status"]);
+    assert_eq!(out.code, 1);
+    assert!(out.err.contains("update the app"), "{}", out.err);
+    old.set_nonblocking(true).unwrap();
+    assert!(old.accept().is_err(), "nothing connected to it");
     // An app that speaks another API version.
     std::fs::write(&file, format!(r#"{{"api":2,"port":{closed}}}"#)).unwrap();
     let out = run(&app, &app.read, &["status"]);
     assert_eq!(out.code, 1);
     assert!(out.err.contains("API 2"), "{}", out.err);
+}
+
+#[test]
+fn whoever_took_the_port_of_an_app_that_is_gone_never_sees_the_token() {
+    use std::io::{Read, Write};
+    let mut app = app(false);
+    app.server = None;
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::fs::write(app.dir.path().join("api.json"), format!(r#"{{"api":1,"port":{port},"key":"{}"}}"#, "ab".repeat(32))).unwrap();
+    let taker = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        stream.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
+        let mut seen = vec![0u8; 64 * 1024];
+        let mut n = 0;
+        while !seen[..n].ends_with(b"}") {
+            match stream.read(&mut seen[n..]) {
+                Ok(more) if more > 0 => n += more,
+                _ => break,
+            }
+        }
+        let body = format!(r#"{{"ok":true,"data":{{"proof":"{}"}}}}"#, "0".repeat(64));
+        stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len()).as_bytes()).unwrap();
+        (String::from_utf8_lossy(&seen[..n]).into_owned(), listener)
+    });
+    let out = run(&app, &app.read, &["status"]);
+    let (seen, listener) = taker.join().unwrap();
+    assert_eq!(out.code, 1);
+    assert!(out.err.contains("the token was not sent"), "{}", out.err);
+    assert!(seen.starts_with("POST /v1/proof ") && !seen.contains("mny_") && !seen.contains("Authorization"), "{seen}");
+    listener.set_nonblocking(true).unwrap();
+    assert!(listener.accept().is_err(), "nothing more was sent");
+}
+
+#[test]
+fn a_port_given_by_hand_works_with_and_without_the_port_file() {
+    let app = app(false);
+    let port = app.server.as_ref().unwrap().port().to_string();
+    assert_eq!(run(&app, &app.read, &["status", "--port", &port]).code, 0);
+    let elsewhere = tempfile::tempdir().unwrap();
+    assert_eq!(run(&app, &app.read, &["status", "--port", &port, "--data-dir", elsewhere.path().to_str().unwrap()]).code, 0);
 }
 
 // ---- the token ------------------------------------------------------------------------------

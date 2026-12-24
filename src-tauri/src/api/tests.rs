@@ -760,12 +760,33 @@ fn the_listener_is_loopback_only_and_the_port_file_is_private_and_exact() {
     assert_eq!(f.server.addr().ip(), std::net::IpAddr::V4(Ipv4Addr::LOCALHOST));
     let file = f.vault.data_dir().join(DISCOVERY_FILE);
     let text = std::fs::read_to_string(&file).unwrap();
-    assert_eq!(serde_json::from_str::<Value>(&text).unwrap(), json!({ "api": API_VERSION, "port": f.port() }));
+    let written: Value = serde_json::from_str(&text).unwrap();
+    let key = written["key"].as_str().unwrap();
+    assert!(crate::keys::hex_decode::<32>(key).is_some());
+    assert_eq!(written, json!({ "api": API_VERSION, "port": f.port(), "key": key }));
     assert!(!text.contains(&f.read) && !text.contains(&f.write));
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+}
+
+#[test]
+fn the_app_proves_without_a_token_that_it_wrote_the_port_file_and_says_nothing_else() {
+    let f = fixture();
+    let file = || serde_json::from_str::<Value>(&std::fs::read_to_string(f.vault.data_dir().join(DISCOVERY_FILE)).unwrap()).unwrap();
+    let key = crate::keys::hex_decode::<32>(file()["key"].as_str().unwrap()).unwrap();
+    let nonce = [7u8; 32];
+    let (expected, _) = hkdf::Hkdf::<sha2::Sha256>::extract(Some(&key), &nonce);
+    let ask = json!({ "nonce": crate::keys::hex_encode(&nonce) }).to_string();
+    f.vault.lock();
+    let reply = call(f.port(), None, "proof", &ask);
+    assert_eq!((reply.status, reply.json()["data"].clone()), (200, json!({ "proof": crate::keys::hex_encode(&expected) })), "also while locked");
+    for bad in ["", "{}", r#"{"nonce":5}"#, r#"{"nonce":"00"}"#] {
+        let reply = call(f.port(), None, "proof", bad);
+        assert_eq!(reply.status, 400, "{bad}");
+        assert!(!reply.body.contains(file()["key"].as_str().unwrap()));
     }
 }
 

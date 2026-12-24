@@ -16,6 +16,10 @@ path = "src/main.rs"
 # The whole job of this program is JSON. It is already a dependency of the app. `float_roundtrip` makes a
 # number read from the app print back exactly as it was sent (the default can change the last digit).
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+# The check that the app is the one that answers, before the token is sent. The app uses the same three.
+getrandom = "0.3.4"
+hkdf = "0.12.4"
+sha2 = "0.10.9"
 
 [dev-dependencies]
 # The tests run the real binary against the app's own server code (a real encrypted vault in a

@@ -5,6 +5,9 @@
 //! file given with `--token-file`, the `MEOWNY_TOKEN` variable, `MEOWNY_TOKEN_FILE`, or the saved
 //! file `meowny login` writes, in that order. There is no `--token` flag on purpose: a command line
 //! can be read by other users of the computer, an environment variable or a private file cannot.
+//! Before the token is sent, whatever listens on the port has to prove it is the app that wrote `api.json`: a crash leaves the
+//! file behind, and any user of the computer can take the port then. A port the person names (`--port`, `MEOWNY_PORT`) that is not
+//! the one in the file, such as a tunnel, is taken at their word.
 //! A token file that other users can read is refused. The token is never printed, in any error.
 
 use std::io::{Read, Write};
@@ -12,7 +15,9 @@ use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use serde_json::Value;
+use hkdf::Hkdf;
+use serde_json::{json, Value};
+use sha2::Sha256;
 
 use crate::catalog::API_VERSION;
 use crate::error::CliError;
@@ -73,14 +78,62 @@ pub fn saved_token_path(env: Env) -> Result<PathBuf, CliError> {
     }
 }
 
+/// Where to send a request: the port, and the key the app wrote to `api.json`, which it has to show it holds. No key for a port that
+/// the person named and the file does not.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Target {
+    pub port: u16,
+    key: Option<[u8; 32]>,
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn unhex(text: &str) -> Option<[u8; 32]> {
+    let mut out = [0u8; 32];
+    if text.len() != 64 || !text.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    for (i, byte) in out.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&text[2 * i..2 * i + 2], 16).ok()?;
+    }
+    Some(out)
+}
+
+/// The port and the key of the app, from the same places as `port`.
+pub fn target(env: Env, flag_port: Option<u16>, flag_dir: Option<&str>) -> Result<Target, CliError> {
+    let named = named_port(env, flag_port)?;
+    let (port, info) = match (named, port_file(env, flag_dir)) {
+        (Some(port), Ok((in_file, _))) if in_file != port => return Ok(Target { port, key: None }),
+        (Some(port), Err(_)) => return Ok(Target { port, key: None }),
+        (_, found) => found?,
+    };
+    let key = info.get("key").and_then(Value::as_str).and_then(unhex).ok_or_else(|| {
+        CliError::new("app_unavailable", "the app is older than this program and cannot prove that it is the app, so the token was not sent; update the app and open it again")
+    })?;
+    Ok(Target { port, key: Some(key) })
+}
+
 /// The port the app listens on: `--port` or `MEOWNY_PORT`, else what the app wrote to `api.json`.
 pub fn port(env: Env, flag_port: Option<u16>, flag_dir: Option<&str>) -> Result<u16, CliError> {
-    if let Some(port) = flag_port {
-        return Ok(port);
+    match named_port(env, flag_port)? {
+        Some(port) => Ok(port),
+        None => Ok(port_file(env, flag_dir)?.0),
     }
-    if let Some(text) = var(env, "MEOWNY_PORT") {
-        return text.parse::<u16>().ok().filter(|p| *p > 0).ok_or_else(|| CliError::usage("MEOWNY_PORT must be a port number"));
+}
+
+/// The port the person gave, if they did.
+fn named_port(env: Env, flag_port: Option<u16>) -> Result<Option<u16>, CliError> {
+    match (flag_port, var(env, "MEOWNY_PORT")) {
+        (Some(port), _) => Ok(Some(port)),
+        (None, Some(text)) => text.parse::<u16>().ok().filter(|p| *p > 0).map(Some).ok_or_else(|| CliError::usage("MEOWNY_PORT must be a port number")),
+        (None, None) => Ok(None),
     }
+}
+
+/// The port in `api.json`, and everything the file says.
+fn port_file(env: Env, flag_dir: Option<&str>) -> Result<(u16, Value), CliError> {
     let file = data_dir(env, flag_dir)?.join("api.json");
     let off = || {
         CliError::new(
@@ -97,11 +150,13 @@ pub fn port(env: Env, flag_port: Option<u16>, flag_dir: Option<&str>) -> Result<
         }
         None => return Err(CliError::new("app_unavailable", "the app's port file is not readable")),
     }
-    info.get("port")
+    let port = info
+        .get("port")
         .and_then(Value::as_u64)
         .and_then(|p| u16::try_from(p).ok())
         .filter(|p| *p > 0)
-        .ok_or_else(|| CliError::new("app_unavailable", "the app's port file is not readable"))
+        .ok_or_else(|| CliError::new("app_unavailable", "the app's port file is not readable"))?;
+    Ok((port, info))
 }
 
 /// The first line of a token file, if the file is private to its owner.
@@ -189,8 +244,30 @@ pub fn answers(port: u16) -> bool {
     TcpStream::connect_timeout(&SocketAddr::from((Ipv4Addr::LOCALHOST, port)), Duration::from_millis(500)).is_ok()
 }
 
-/// One request to one route. Returns what the route returned.
-pub fn call(port: u16, token: &str, route: &str, body: &Value, timeout: Duration) -> Result<Value, CliError> {
+/// One request to one route. Returns what the route returned. The token goes out only after the app has proved itself.
+pub fn call(target: &Target, token: &str, route: &str, body: &Value, timeout: Duration) -> Result<Value, CliError> {
+    if let Some(key) = &target.key {
+        prove(target.port, key, timeout)?;
+    }
+    request(target.port, Some(token), route, body, timeout)
+}
+
+/// Asks for the HMAC of a random value under the key in `api.json` (the extract step of HKDF is exactly that).
+fn prove(port: u16, key: &[u8; 32], timeout: Duration) -> Result<(), CliError> {
+    let mut nonce = [0u8; 32];
+    getrandom::fill(&mut nonce).map_err(|_| CliError::new("internal", "no random numbers"))?;
+    let (expected, _) = Hkdf::<Sha256>::extract(Some(key), &nonce);
+    let answer = match request(port, None, "proof", &json!({ "nonce": hex(&nonce) }), timeout) {
+        Err(e) if e.code == "app_unavailable" || e.code == "timeout" => return Err(e),
+        answer => answer.ok(),
+    };
+    if answer.as_ref().and_then(|a| a.get("proof")).and_then(Value::as_str) == Some(hex(&expected).as_str()) {
+        return Ok(());
+    }
+    Err(CliError::new("app_unavailable", format!("something other than the app answers on port {port}, so the token was not sent; open the app, or open it again")))
+}
+
+fn request(port: u16, token: Option<&str>, route: &str, body: &Value, timeout: Duration) -> Result<Value, CliError> {
     let payload = serde_json::to_vec(body).map_err(|_| CliError::new("internal", "cannot encode the request"))?;
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let unavailable = || CliError::new("app_unavailable", format!("cannot connect to the app on port {port}; is it running with CLI access on?"));
@@ -198,8 +275,9 @@ pub fn call(port: u16, token: &str, route: &str, body: &Value, timeout: Duration
     let _ = stream.set_read_timeout(Some(timeout));
     let _ = stream.set_write_timeout(Some(timeout));
 
+    let authorization = token.map(|token| format!("Authorization: Bearer {token}\r\n")).unwrap_or_default();
     let mut request = format!(
-        "POST /v1/{route} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "POST /v1/{route} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{authorization}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         payload.len()
     )
     .into_bytes();
@@ -293,6 +371,28 @@ mod tests {
             let e = port(&env(&[]), None, Some(path)).unwrap_err();
             assert_eq!(e.code, "app_unavailable", "{text}");
             assert!(e.message.contains(why), "{text}: {}", e.message);
+        }
+    }
+
+    #[test]
+    fn the_key_comes_with_the_port_in_the_file_and_only_a_port_the_file_does_not_name_goes_without() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().to_str().unwrap();
+        let write = |text: &str| std::fs::write(dir.path().join("api.json"), text).unwrap();
+        assert_eq!(target(&env(&[]), Some(9), Some(path)).unwrap(), Target { port: 9, key: None }, "no file at all");
+        write(&format!(r#"{{"api":1,"port":4321,"key":"{}"}}"#, "ab".repeat(32)));
+        let with_key = Target { port: 4321, key: Some([0xab; 32]) };
+        assert_eq!(target(&env(&[]), None, Some(path)).unwrap(), with_key);
+        assert_eq!(target(&env(&[]), Some(4321), Some(path)).unwrap(), with_key, "the port of the file, named by hand");
+        assert_eq!(target(&env(&[("MEOWNY_PORT", "4321")]), None, Some(path)).unwrap(), with_key);
+        assert_eq!(target(&env(&[("MEOWNY_PORT", "9")]), None, Some(path)).unwrap(), Target { port: 9, key: None });
+        for old in [r#"{"api":1,"port":4321}"#, r#"{"api":1,"port":4321,"key":"ab"}"#, r#"{"api":1,"port":4321,"key":"+f"}"#] {
+            write(old);
+            for flag in [None, Some(4321)] {
+                let e = target(&env(&[]), flag, Some(path)).unwrap_err();
+                assert_eq!(e.code, "app_unavailable", "{old}");
+                assert!(e.message.contains("update the app"), "{}", e.message);
+            }
         }
     }
 

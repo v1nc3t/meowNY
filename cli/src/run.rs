@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 
 use crate::args::{self, Invocation, Parsed};
 use crate::catalog::{Action, Catalog, Command, API_VERSION};
-use crate::client::{self, Env};
+use crate::client::{self, Env, Target};
 use crate::error::CliError;
 use crate::{help, local, output};
 
@@ -47,11 +47,11 @@ const TELL_AFTER: Duration = Duration::from_millis(1000);
 
 /// The request, with a line on standard error if it takes more than a moment: for a command the person has to allow in
 /// the app, that is where they should look.
-fn call_telling_the_person(port: u16, token: &str, route: &str, body: &Value, timeout: Duration, err: &mut dyn Write) -> Result<Value, CliError> {
+fn call_telling_the_person(target: &Target, token: &str, route: &str, body: &Value, timeout: Duration, err: &mut dyn Write) -> Result<Value, CliError> {
     let (send, receive) = std::sync::mpsc::channel();
     std::thread::scope(|scope| {
         scope.spawn(|| {
-            let _ = send.send(client::call(port, token, route, body, timeout));
+            let _ = send.send(client::call(target, token, route, body, timeout));
         });
         match receive.recv_timeout(TELL_AFTER) {
             Ok(result) => result,
@@ -168,7 +168,7 @@ fn execute(
             let route = inv.command.route.clone().unwrap_or_default();
             // Local checks first: a missing token is the same answer whether or not the app is up.
             let token = client::token(env, g.token_file.as_deref())?;
-            let port = client::port(env, g.port, g.data_dir.as_deref())?;
+            let target = client::target(env, g.port, g.data_dir.as_deref())?;
             let timeout = timeout_for(&inv.command, g.timeout_secs);
             let mut body = inv.body;
             if route == "transactions.create" && !body.contains_key("clientUuid") {
@@ -176,9 +176,9 @@ fn execute(
             }
             let body = Value::Object(body);
             let data = if inv.command.confirm && !g.json {
-                call_telling_the_person(port, &token, &route, &body, timeout, err)?
+                call_telling_the_person(&target, &token, &route, &body, timeout, err)?
             } else {
-                client::call(port, &token, &route, &body, timeout)?
+                client::call(&target, &token, &route, &body, timeout)?
             };
             show(&data, g.json, inv.command.scope.as_deref() == Some("read"), out, err);
             Ok(())

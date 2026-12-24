@@ -4,6 +4,10 @@
 //! only, on a port the system picks, and writes that port to `api.json` in its data folder
 //! (owner-only), where the CLI looks for it. Nothing is reachable from another machine.
 //!
+//! The file also holds a key made at every start. A crash leaves the file behind, and any user of the computer can then take the
+//! port, so the CLI first asks `/v1/proof` for the HMAC of a random value under that key, and sends its token only to the app that
+//! wrote the file. That is the one route that takes no token, and it says nothing else.
+//!
 //! Wire format: HTTP/1.1, one request per connection, always `POST /v1/<route>` with a JSON object
 //! as the body (nothing means `{}`) and `Authorization: Bearer <token>`. Answers are JSON:
 //! `{"ok": true, "data": ...}` or `{"ok": false, "error": {"code": ..., "message": ...}}`, with the
@@ -50,10 +54,13 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Utc};
+use hkdf::Hkdf;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
+use sha2::Sha256;
 
 use crate::backup;
+use crate::keys;
 use crate::tokens::{self, Grant};
 use crate::vault::{AppError, Vault, VaultStatus};
 use routes::{Ctx, Route};
@@ -176,14 +183,15 @@ impl ApiServer {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         let addr = listener.local_addr()?;
         let file = vault.data_dir().join(DISCOVERY_FILE);
-        let discovery = json!({ "api": API_VERSION, "port": addr.port() }).to_string();
+        let me = Me { port: addr.port(), key: keys::random_bytes().map_err(|_| io::Error::other("no random numbers"))? };
+        let discovery = json!({ "api": API_VERSION, "port": me.port, "key": keys::hex_encode(&me.key) }).to_string();
         backup::write_file(&file, discovery.as_bytes()).map_err(|_| io::Error::other("cannot write the port file"))?;
 
         let stop = Arc::new(AtomicBool::new(false));
         let panics = Arc::new(AtomicUsize::new(0));
         let thread = {
             let (stop, panics) = (stop.clone(), panics.clone());
-            thread::Builder::new().name("command-api".into()).spawn(move || accept_loop(listener, vault, routes, limits, prompter, stop, panics))
+            thread::Builder::new().name("command-api".into()).spawn(move || accept_loop(listener, vault, routes, me, limits, prompter, stop, panics))
         };
         match thread {
             Ok(thread) => Ok(Self { panics, addr, stop, thread: Some(thread), file }),
@@ -231,17 +239,33 @@ impl Drop for Slot {
     }
 }
 
+/// What this listener is known by: its port, and the key in the port file.
+#[derive(Clone, Copy)]
+struct Me {
+    port: u16,
+    key: [u8; 32],
+}
+
+/// The answer to a client that asks whether this is the app that wrote the port file: HMAC-SHA256 of its random value under the key.
+/// (The extract step of HKDF is exactly that.)
+fn prove(key: &[u8; 32], args: &Map<String, Value>) -> Result<Value, ApiError> {
+    let nonce = args.get("nonce").and_then(Value::as_str).and_then(keys::hex_decode::<32>).ok_or(ApiError::INVALID_INPUT)?;
+    let (proof, _) = Hkdf::<Sha256>::extract(Some(key), &nonce);
+    Ok(json!({ "proof": keys::hex_encode(&proof) }))
+}
+
+#[allow(clippy::too_many_arguments)]
 fn accept_loop(
     listener: TcpListener,
     vault: Arc<Vault>,
     routes: &'static [Route],
+    me: Me,
     limits: Limits,
     prompter: Option<Arc<Prompter>>,
     stop: Arc<AtomicBool>,
     panics: Arc<AtomicUsize>,
 ) {
     let open = Arc::new(AtomicUsize::new(0));
-    let port = listener.local_addr().map(|a| a.port()).unwrap_or(0);
     for stream in listener.incoming() {
         if stop.load(Ordering::SeqCst) {
             break;
@@ -259,16 +283,16 @@ fn accept_loop(
         let (vault, prompter, panics) = (vault.clone(), prompter.clone(), panics.clone());
         let spawned = thread::Builder::new().name("command-api-call".into()).spawn(move || {
             let _slot = slot;
-            serve(stream, &vault, routes, port, limits, prompter.as_deref(), &panics);
+            serve(stream, &vault, routes, me, limits, prompter.as_deref(), &panics);
         });
         // On failure the closure, and the slot in it, is dropped.
         drop(spawned);
     }
 }
 
-fn serve(mut stream: TcpStream, vault: &Vault, routes: &'static [Route], port: u16, limits: Limits, prompter: Option<&Prompter>, panics: &AtomicUsize) {
+fn serve(mut stream: TcpStream, vault: &Vault, routes: &'static [Route], me: Me, limits: Limits, prompter: Option<&Prompter>, panics: &AtomicUsize) {
     let _ = stream.set_write_timeout(Some(limits.request_time));
-    let admit = |head: &http::Request, length: usize| admit_large(vault, routes, port, head, length, Utc::now());
+    let admit = |head: &http::Request, length: usize| admit_large(vault, routes, me.port, head, length, Utc::now());
     let request = match http::read_request(&mut stream, Instant::now() + limits.request_time, &admit) {
         Ok(request) => Ok(request),
         Err(http::ReadError::Dropped) => return,
@@ -276,7 +300,7 @@ fn serve(mut stream: TcpStream, vault: &Vault, routes: &'static [Route], port: u
     };
     // A bug in one route must not take the connection, or the server, down with it. It is counted, so the tests that
     // throw odd input at every route can tell a panic from an ordinary refusal.
-    let outcome = request.and_then(|request| match catch_unwind(AssertUnwindSafe(|| handle(vault, routes, port, prompter, &request, Utc::now()))) {
+    let outcome = request.and_then(|request| match catch_unwind(AssertUnwindSafe(|| handle(vault, routes, me, prompter, &request, Utc::now()))) {
         Ok(outcome) => outcome,
         Err(_) => {
             panics.fetch_add(1, Ordering::SeqCst);
@@ -359,8 +383,8 @@ fn parse_body(body: &[u8]) -> Result<Map<String, Value>, ApiError> {
 }
 
 /// One request, start to finish. Everything it can refuse, it refuses here, before a handler runs.
-fn handle(vault: &Vault, routes: &'static [Route], port: u16, prompter: Option<&Prompter>, request: &http::Request, now: DateTime<Utc>) -> Result<Value, ApiError> {
-    if !host_allowed(request.header("host"), port) {
+fn handle(vault: &Vault, routes: &'static [Route], me: Me, prompter: Option<&Prompter>, request: &http::Request, now: DateTime<Utc>) -> Result<Value, ApiError> {
+    if !host_allowed(request.header("host"), me.port) {
         return Err(ApiError::FORBIDDEN_HOST);
     }
     if request.header("origin").is_some() {
@@ -370,6 +394,9 @@ fn handle(vault: &Vault, routes: &'static [Route], port: u16, prompter: Option<&
         return Err(ApiError::METHOD_NOT_ALLOWED);
     }
     let name = request.target.strip_prefix("/v1/").ok_or(ApiError::UNKNOWN_ROUTE)?;
+    if name == "proof" {
+        return prove(&me.key, &parse_body(&request.body)?);
+    }
     let token = bearer(request.header("authorization")).ok_or(ApiError::UNAUTHORIZED)?;
     let grant = authenticate(vault, token, now)?;
     // After the token, so a caller without one learns nothing about which routes exist.
