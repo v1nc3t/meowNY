@@ -32,9 +32,10 @@ use crate::{categories, currency, rates, transactions, vault};
 /// `group`, `includeNetWorth`, `virtualBalanceMinor`); protocol 11 adds a currency per account (`currency` and `rate` of an account, `nativeAmountMinor`
 /// of a transaction, `toAmountMinor` of a transfer); protocol 12 adds the tables `stashes` and `stash_entries` (money set aside in an account for
 /// a goal); protocol 13 adds the rate and the installment of an account (`interestRate`, `interestPeriod`, `installment`), the three kinds of account
-/// you owe on, and the term deposit of a stash (`kind`, `interestRate`, `interestPeriod`, `startDate`, `brokenOn`, `returnedOn`). A device that speaks an
+/// you owe on, and the term deposit of a stash (`kind`, `interestRate`, `interestPeriod`, `startDate`, `brokenOn`, `returnedOn`); protocol 14 has the
+/// digits of a pairing typed on the desktop, and no `accept` message. A device that speaks an
 /// older protocol is told to update.
-pub const PROTOCOL: u32 = 13;
+pub const PROTOCOL: u32 = 14;
 /// Digest entries in one message, and rows in one message. Messages are also cut by size (`SOFT_MESSAGE_BYTES`).
 pub const MAX_ENTRIES_PER_MESSAGE: usize = 400;
 pub const MAX_ROWS_PER_MESSAGE: usize = 200;
@@ -130,8 +131,6 @@ impl std::error::Error for WireError {}
 #[serde(tag = "t", rename_all = "camelCase")]
 pub enum Message {
     Hello(Hello),
-    /// The phone's answer to a pairing: the person typed the six digits and they were right.
-    Accept(AcceptMessage),
     /// The device that reviewed the conflicts has made its choices; the lists are compared again.
     Reviewed(ReviewedMessage),
     Currency(CurrencyMessage),
@@ -174,7 +173,7 @@ impl Message {
     pub fn validate(&self) -> Result<(), WireError> {
         match self {
             Message::Hello(h) => h.validate(),
-            Message::Accept(_) | Message::Reviewed(_) => Ok(()),
+            Message::Reviewed(_) => Ok(()),
             Message::Currency(c) => {
                 if c.changes.len() > 1000 {
                     return Err(WireError::Invalid("number of currency changes"));
@@ -305,10 +304,6 @@ impl Hello {
         Ok(())
     }
 }
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AcceptMessage {}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1437,7 +1432,7 @@ mod tests {
 
     #[test]
     fn there_is_a_table_for_every_kind_of_row_and_the_protocol_knows_it() {
-        assert_eq!(PROTOCOL, 13);
+        assert_eq!(PROTOCOL, 14);
         let names: Vec<&str> = Table::ALL.iter().map(|t| t.name()).collect();
         assert_eq!(
             names,
@@ -2248,10 +2243,7 @@ mod tests {
             Message::Hello(h) => assert_eq!((h.schema, h.generation, h.name.as_str(), h.since, h.mode), (8, 2, "Vincent's phone", Some(1_700_000_000_000), Mode::ToPhone)),
             other => panic!("{other:?}"),
         }
-        let accept = Message::Accept(AcceptMessage {});
-        assert_eq!(accept.to_bytes().unwrap(), br#"{"t":"accept"}"#);
-        assert!(Message::from_bytes(br#"{"t":"accept"}"#).is_ok());
-        assert!(Message::from_bytes(br#"{"t":"accept","extra":1}"#).is_err());
+        assert!(Message::from_bytes(br#"{"t":"accept"}"#).is_err(), "a phone has no say in whether the digits were right");
         let digest = Message::Digest(DigestMessage { table: Table::Transactions, entries: vec![(ID_A.into(), STAMP.into(), 0), (ID_B.into(), STAMP.into(), 1)], last: true });
         assert!(Message::from_bytes(&digest.to_bytes().unwrap()).is_ok());
         let rows = Message::Rows(RowsMessage { table: Table::Categories, rows: vec![category()], deleted: vec![], last: true });

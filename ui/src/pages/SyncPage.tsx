@@ -183,7 +183,6 @@ function PhoneSync() {
               <SyncStatusPanel
                 status={status}
                 side="phone"
-                onEnterCode={(code) => void syncApi.enterCode(code).then(refresh, (e) => say(errorText(e), 'error'))}
                 onDecide={(choices) => void syncApi.decide(choices).then(refresh, (e) => say(errorText(e), 'error'))}
                 onCancel={() => void cancel()}
                 onDone={() => void acknowledge()}

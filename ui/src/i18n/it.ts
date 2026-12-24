@@ -62,6 +62,7 @@ export const it: Messages = {
   'error.file_missing': "questo dispositivo non ha il file. sincronizza con l'altro dispositivo per recuperarlo.",
   'error.file_damaged': 'impossibile aprire il file. potrebbe essere danneggiato.',
   'error.erased': 'questo telefono è stato cancellato dopo 5 frasi segrete sbagliate. associalo di nuovo al computer.',
+  'error.busy': 'troppi tentativi insieme. riprova tra un momento.',
   'error.invalid_backup': 'questo file non è un backup di meowny, oppure è danneggiato.',
   'error.internal': 'qualcosa è andato storto.',
 
@@ -639,8 +640,8 @@ export const it: Messages = {
   'common.areYouSure': 'sei sicuro?',
   'rec.confirmTitle': '{action}: {name}',
   // Conflicts and the direction of a sync
-  'sync.digitsShow': 'scrivi questo codice sul telefono.',
-  'sync.digitsEnter': 'scrivi il codice che mostra il computer',
+  'sync.digitsShow': 'scrivi questo codice sul computer.',
+  'sync.digitsEnter': 'scrivi il codice che mostra il telefono',
   'sync.digitsWrong': 'non è il codice giusto. restano {count} tentativi.',
   'sync.reviewTitle': 'quale versione è giusta?',
   'sync.reviewing': 'scegli quale versione tenere.',

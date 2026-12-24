@@ -5,7 +5,7 @@
 //! have a lot to say (the lists of a big database are megabytes), they must not both write at once, or neither would ever read. So
 //! the desktop always speaks first and the phone listens, then the other way round.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -19,7 +19,7 @@ use super::peers;
 use super::qr::Payload;
 use super::stamp;
 use crate::documents::library::Files;
-use super::wire::{AcceptMessage, CurrencyMessage, DoneMessage, ErrorMessage, HashesMessage, Hello, Message, Mode, ReviewedMessage, RowsMessage, Table};
+use super::wire::{CurrencyMessage, DoneMessage, ErrorMessage, HashesMessage, Hello, Message, Mode, ReviewedMessage, RowsMessage, Table};
 
 /// Where the sync reads and writes. The app's is the vault (it fails with `Locked` when the app is locked); the tests' is a
 /// database in memory. The closure runs with the database for as long as it takes, and never while waiting for the network.
@@ -66,7 +66,7 @@ pub enum FlowError {
     Peer { code: String, message: String },
     /// A message that does not belong at this point.
     Protocol(&'static str),
-    /// The person said no, on the desktop.
+    /// The person said no, or the digits typed on the desktop were wrong.
     Declined,
 }
 
@@ -131,13 +131,6 @@ pub struct Exchange {
     pub one_way: bool,
     /// What happened to the documents' files, which move after the rows.
     pub files: FilesReport,
-}
-
-/// The two things the desktop shows the person when a phone asks to be paired.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PairingRequest {
-    pub peer_name: String,
-    pub check_code: String,
 }
 
 /// The time the app goes by (a phone: its wall clock and its distance from the computer's), as a text: when a pairing or a sync was.
@@ -227,9 +220,9 @@ fn send_all(channel: &mut Channel, messages: &[Message]) -> Result<(), FlowError
 /// What the screens do while a pairing or a sync runs: they show things and ask the person. Every method may block for as long as
 /// the person takes; the defaults do nothing, which is what a device with nobody to ask (the tests) wants for most of them.
 pub trait Prompts {
-    /// Desktop, pairing: the six digits to show while the person types them on the phone.
-    fn show_code(&mut self, _request: &PairingRequest) {}
-    /// Phone, pairing: the person types the six digits that the desktop shows. True when they are right.
+    /// Phone, pairing: the six digits to show while the person types them on the desktop.
+    fn show_code(&mut self, _code: &str) {}
+    /// Desktop, pairing: the person types the six digits that the phone in their hand shows. True when they are right.
     fn enter_code(&mut self, _expected: &str) -> bool {
         false
     }
@@ -529,11 +522,12 @@ pub fn sync_as_phone<D: Db>(
 // ---------------------------------------------------------------------------------------------------------------
 // pairing (once)
 
-/// How long the desktop waits for the person to type the digits on the phone, and the phone for the desktop's answer.
+/// How long the desktop waits for the person to type the digits that the phone shows, and the phone for the desktop's answer.
 pub const CONFIRM_WAIT: Duration = Duration::from_secs(5 * 60);
 
-/// The desktop's side of a pairing. `secret` is the new pairing secret that is in the code. The desktop shows the six digits and
-/// waits for the phone to say that the person typed them right; only then is the phone stored and the first copy made.
+/// The desktop's side of a pairing. `secret` is the new pairing secret that is in the code. The phone shows six digits and
+/// the person types them here; only if they are right is anything sent, the phone stored and the first copy made. The check is this
+/// device's own: whoever has seen the code can connect in the phone's place, so what the other side says about the digits proves nothing.
 pub fn pair_as_desktop<D: Db>(
     window: Window,
     secret: &Secret,
@@ -550,11 +544,9 @@ pub fn pair_as_desktop<D: Db>(
             return Err(FlowError::Sync(SyncError::Invalid("device")));
         }
         engine::check_hello(&mine, &first, stamp::now_ms())?;
-        prompts.show_code(&PairingRequest { peer_name: first.name.clone(), check_code: channel.check_code().to_string() });
         channel.wait_longer(CONFIRM_WAIT);
-        match next(&mut channel)? {
-            Message::Accept(_) => {}
-            _ => return Err(FlowError::Protocol("message instead of the answer")),
+        if !prompts.enter_code(channel.check_code()) {
+            return Err(if cancel.load(Ordering::Relaxed) { NetError::Cancelled.into() } else { FlowError::Declined });
         }
         channel.wait_normally();
         channel.send(&Message::Hello(mine.clone()))?;
@@ -577,8 +569,8 @@ pub fn pair_as_desktop<D: Db>(
 }
 
 /// The phone's side of a pairing. It must be new or erased, or it must already be paired with the desktop it is pairing with (it
-/// got its data from there, and the desktop forgot it, or the person wants new keys). The desktop shows six digits; the person
-/// types them here, and only if they are right does the pairing go on.
+/// got its data from there, and the desktop forgot it, or the person wants new keys). This phone shows six digits; the person
+/// types them on the desktop, and only if they are right does the pairing go on.
 pub fn pair_as_phone<D: Db>(
     payload: &Payload,
     db: &D,
@@ -604,14 +596,9 @@ pub fn pair_as_phone<D: Db>(
         let first = with_since(hello_of(db, name)?, since, Mode::Both);
         channel.send(&Message::Hello(first.clone()))?;
         channel.wait_longer(CONFIRM_WAIT);
-        if prompts.enter_code(channel.check_code()) {
-            channel.send(&Message::Accept(AcceptMessage {}))?;
-        } else {
-            let _ = channel.send(&Message::Error(ErrorMessage { code: "cancelled".into(), message: String::new() }));
-            return Err(FlowError::Declined);
-        }
-        channel.wait_normally();
+        prompts.show_code(channel.check_code());
         let theirs = expect_hello(&mut channel)?;
+        channel.wait_normally();
         engine::check_hello(&first, &theirs, stamp::now_ms())?;
         let changes = match next(&mut channel)? {
             Message::Currency(c) => c.changes,

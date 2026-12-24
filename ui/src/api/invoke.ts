@@ -24,6 +24,8 @@ const ERROR_CODES = [
   'file_missing',
   'file_damaged',
   'erased',
+  // the self-hosted server only: others are signing in
+  'busy',
   'internal',
 ] as const
 

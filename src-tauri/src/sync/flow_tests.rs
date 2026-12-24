@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 use super::crypto::{Ikm, Kind, SECRET_LEN, SESSION_ID_LEN};
 use super::engine::{self, snapshot, Choice, ConflictView, SyncError};
 use super::flow::test_support::LocalDb;
-use super::flow::{self, Db, Exchange, FlowError, PairingRequest, Prompts};
+use super::flow::{self, Db, Exchange, FlowError, Prompts};
 use super::net::{self, Limits, NetError, Window};
 use super::peers;
 use super::qr::Payload;
@@ -30,14 +30,14 @@ type Chooser = Box<dyn Fn(&[ConflictView]) -> Option<Vec<Choice>> + Send>;
 /// The person at one device: what they type, what they choose, and what they were shown.
 #[derive(Default)]
 pub(super) struct Person {
-    /// Types the digits the desktop shows (on a phone).
+    /// Types the digits the phone shows (on a desktop).
     types_right_digits: bool,
     /// Chooses for the conflicts; none means they never answer, which ends the sync.
     choose: Option<Chooser>,
-    /// The digits the phone was asked for.
+    /// The digits the desktop asked for.
     asked_for: Option<String>,
-    /// What the desktop showed for a pairing.
-    shown: Option<PairingRequest>,
+    /// The digits the phone showed for a pairing.
+    shown: Option<String>,
     /// The conflicts that were put in front of them, with how many more were settled by the newer change.
     reviewed: Vec<(Vec<ConflictView>, usize)>,
     /// Whether this device had to wait for the other one to review.
@@ -45,8 +45,8 @@ pub(super) struct Person {
 }
 
 impl Prompts for Person {
-    fn show_code(&mut self, request: &PairingRequest) {
-        self.shown = Some(request.clone());
+    fn show_code(&mut self, code: &str) {
+        self.shown = Some(code.to_string());
     }
     fn enter_code(&mut self, expected: &str) -> bool {
         self.asked_for = Some(expected.to_string());
@@ -140,8 +140,8 @@ pub(super) fn same(a: &LocalDb, b: &LocalDb) {
 pub(super) struct Paired {
     pub(super) desktop: Result<Exchange, FlowError>,
     pub(super) phone: Result<Exchange, FlowError>,
-    /// What the desktop showed, and the digits the phone was asked for.
-    asked: Option<PairingRequest>,
+    /// The digits the desktop asked for, and those the phone showed.
+    asked: Option<String>,
     shown: Option<String>,
 }
 
@@ -149,9 +149,9 @@ pub(super) fn new_secret(byte: u8) -> Zeroizing<[u8; SECRET_LEN]> {
     Zeroizing::new([byte; SECRET_LEN])
 }
 
-/// Pairs `phone` with `desktop`. `yes` is whether the person types the right digits on the phone.
+/// Pairs `phone` with `desktop`. `yes` is whether the person types the right digits on the desktop.
 pub(super) fn pair(desktop: &Arc<LocalDb>, phone: &Arc<LocalDb>, yes: bool) -> Paired {
-    pair_with(desktop, phone, Person::default(), Person { types_right_digits: yes, ..Person::default() })
+    pair_with(desktop, phone, Person { types_right_digits: yes, ..Person::default() }, Person::default())
 }
 
 fn pair_with(desktop: &Arc<LocalDb>, phone: &Arc<LocalDb>, desktop_person: Person, mut phone_person: Person) -> Paired {
@@ -170,7 +170,7 @@ fn pair_with(desktop: &Arc<LocalDb>, phone: &Arc<LocalDb>, desktop_person: Perso
     };
     let phone_result = flow::pair_as_phone(&payload, &**phone, "Phone", limits(), Arc::new(AtomicBool::new(false)), &mut phone_person);
     let (desktop_result, desktop_person) = handle.join().unwrap();
-    Paired { desktop: desktop_result, phone: phone_result, asked: desktop_person.shown.clone(), shown: phone_person.asked_for.clone() }
+    Paired { desktop: desktop_result, phone: phone_result, asked: desktop_person.asked_for.clone(), shown: phone_person.shown.clone() }
 }
 
 /// One sync with a fresh code. `one_time` is the secret the desktop shows; `phone_uses` is the one the phone scanned.
@@ -230,8 +230,8 @@ fn a_new_phone_is_paired_after_the_person_types_the_digits_and_gets_a_full_copy(
     let rows = count(&desktop, "SELECT (SELECT count(*) FROM categories) + (SELECT count(*) FROM transactions) + (SELECT count(*) FROM budgets) + (SELECT count(*) FROM recurring_transactions)");
     assert_eq!(on_phone.summary.added as i64, rows, "every row the desktop has came to the phone");
     let asked = result.asked.unwrap();
-    assert_eq!((asked.peer_name.as_str(), Some(asked.check_code.as_str())), ("Phone", result.shown.as_deref()), "the phone is asked for the digits that the desktop shows");
-    assert_eq!(asked.check_code.len(), 6);
+    assert_eq!(Some(asked.as_str()), result.shown.as_deref(), "the desktop asks for the digits that the phone shows");
+    assert_eq!(asked.len(), 6);
     same(&desktop, &phone);
     assert_eq!(count(&phone, "SELECT count(*) FROM transactions"), 3);
     assert_eq!(count(&phone, "SELECT amount_minor FROM transactions WHERE name = 'Coffee'"), 700, "in the desktop's currency, already converted");
@@ -252,7 +252,7 @@ fn text(db: &LocalDb, sql: &str) -> String {
 }
 
 #[test]
-fn wrong_digits_on_the_phone_pair_nothing_and_copy_nothing() {
+fn wrong_digits_on_the_desktop_pair_nothing_and_copy_nothing() {
     let desktop = desktop_with_data();
     let phone = db("EUR");
     let result = pair(&desktop, &phone, false);
@@ -261,7 +261,59 @@ fn wrong_digits_on_the_phone_pair_nothing_and_copy_nothing() {
     assert_eq!(desktop.with(|c| peers::list(c)).unwrap().len(), 0);
     assert_eq!(phone.with(|c| peers::list(c)).unwrap().len(), 0);
     assert_eq!(count(&phone, "SELECT count(*) FROM transactions"), 0);
-    assert!(result.shown.is_some(), "the phone had asked for the digits");
+    assert!(result.asked.is_some(), "the desktop had asked for the digits");
+}
+
+#[test]
+fn whoever_only_has_the_pairing_code_gets_nothing_until_the_digits_are_typed_on_the_desktop() {
+    let desktop = desktop_with_data();
+    let thief = db("EUR");
+    let (secret, sid) = (new_secret(0x61), [0x71u8; SESSION_ID_LEN]);
+    let window = Window::open(Kind::Pair, LOOPBACK, sid, vec![Ikm::for_pairing(&secret)], limits()).unwrap();
+    let payload = Payload { kind: Kind::Pair, session_id: sid, secret: new_secret(0x61), port: window.address().port(), addresses: vec![LOOPBACK] };
+    let handle = {
+        let desktop = desktop.clone();
+        // the person has no digits to type: the phone in their hand never got in
+        thread::spawn(move || flow::pair_as_desktop(window, &secret, &Arc::new(AtomicBool::new(false)), &*desktop, "Desktop", &mut Person::default()))
+    };
+    let mut channel = net::connect(&payload, Ikm::for_pairing(&payload.secret), limits(), None).unwrap();
+    let hello = Message::Hello(thief.with(|c| engine::hello(c, "Phone", "1.0.0", super::stamp::now_ms())).unwrap());
+    // it goes on as if the digits had been right
+    channel.send(&hello).unwrap();
+    let _ = channel.send(&hello);
+    assert!(matches!(handle.join().unwrap(), Err(FlowError::Declined)));
+    match channel.receive() {
+        Ok(Message::Error(e)) => assert_eq!(e.code, "cancelled"),
+        Ok(other) => panic!("the desktop sent {other:?}"),
+        Err(_) => {}
+    }
+    assert!(channel.receive().is_err(), "nothing follows");
+    assert_eq!(desktop.with(|c| peers::list(c)).unwrap().len(), 0);
+}
+
+#[test]
+fn a_new_phone_of_an_older_protocol_is_turned_down_before_the_desktop_asks_for_digits() {
+    let desktop = desktop_with_data();
+    let phone = db("EUR");
+    let (secret, sid) = (new_secret(0x61), [0x71u8; SESSION_ID_LEN]);
+    let window = Window::open(Kind::Pair, LOOPBACK, sid, vec![Ikm::for_pairing(&secret)], limits()).unwrap();
+    let payload = Payload { kind: Kind::Pair, session_id: sid, secret: new_secret(0x61), port: window.address().port(), addresses: vec![LOOPBACK] };
+    let handle = {
+        let desktop = desktop.clone();
+        thread::spawn(move || {
+            let mut person = Person { types_right_digits: true, ..Person::default() };
+            let result = flow::pair_as_desktop(window, &secret, &Arc::new(AtomicBool::new(false)), &*desktop, "Desktop", &mut person);
+            (result, person.asked_for)
+        })
+    };
+    let mut channel = net::connect(&payload, Ikm::for_pairing(&payload.secret), limits(), None).unwrap();
+    let mut hello = phone.with(|c| engine::hello(c, "Phone", "1.0.6", super::stamp::now_ms())).unwrap();
+    hello.protocol = 13;
+    channel.send(&Message::Hello(hello)).unwrap();
+    assert!(matches!(channel.receive(), Ok(Message::Error(e)) if e.code == "protocol_mismatch"));
+    let (result, asked) = handle.join().unwrap();
+    assert!(matches!(result, Err(FlowError::Sync(SyncError::ProtocolMismatch))) && asked.is_none());
+    assert_eq!(desktop.with(|c| peers::list(c)).unwrap().len(), 0);
 }
 
 #[test]
@@ -800,7 +852,7 @@ fn a_phone_of_an_older_protocol_is_told_to_update(protocol: u32) {
     };
     let mut channel = net::connect(&payload, Ikm::for_sync(&paired[0].1, &payload.secret), limits(), None).unwrap();
     let mut hello = phone.with(|c| engine::hello(c, "Phone", "0.9.0", super::stamp::now_ms())).unwrap();
-    assert_eq!(hello.protocol, 13);
+    assert_eq!(hello.protocol, 14);
     hello.protocol = protocol;
     channel.send(&Message::Hello(hello)).unwrap();
     let _desktops_hello = channel.receive();
@@ -834,6 +886,11 @@ fn a_phone_of_the_version_before_a_currency_per_account_is_told_to_update() {
 #[test]
 fn a_phone_of_the_version_before_stashes_is_told_to_update() {
     a_phone_of_an_older_protocol_is_told_to_update(11);
+}
+
+#[test]
+fn a_phone_of_the_version_that_checks_the_digits_itself_is_told_to_update() {
+    a_phone_of_an_older_protocol_is_told_to_update(13);
 }
 
 #[test]

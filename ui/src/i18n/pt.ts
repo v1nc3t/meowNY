@@ -62,6 +62,7 @@ export const pt: Messages = {
   'error.file_missing': 'este dispositivo não tem o ficheiro. sincroniza com o outro dispositivo para o recuperar.',
   'error.file_damaged': 'não foi possível abrir o ficheiro. pode estar danificado.',
   'error.erased': 'este telemóvel foi apagado após 5 frases-passe erradas. emparelha-o outra vez com o computador.',
+  'error.busy': 'demasiadas tentativas ao mesmo tempo. tenta outra vez daqui a pouco.',
   'error.invalid_backup': 'esse ficheiro não é uma cópia de segurança do meowny, ou está danificado.',
   'error.internal': 'algo correu mal.',
 
@@ -639,8 +640,8 @@ export const pt: Messages = {
   'common.areYouSure': 'tens a certeza?',
   'rec.confirmTitle': '{action}: {name}',
   // Conflicts and the direction of a sync
-  'sync.digitsShow': 'escreve este código no telemóvel.',
-  'sync.digitsEnter': 'escreve o código que o computador mostra',
+  'sync.digitsShow': 'escreve este código no computador.',
+  'sync.digitsEnter': 'escreve o código que o telemóvel mostra',
   'sync.digitsWrong': 'esse não é o código. restam {count} tentativas.',
   'sync.reviewTitle': 'qual versão está certa?',
   'sync.reviewing': 'escolhe que versão manter.',

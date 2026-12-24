@@ -866,10 +866,10 @@ pub fn sync_start_pairing(vault: Shared, syncing: Syncing, name: String, address
     syncing.start_pairing(&name, address).map_err(sync_error)
 }
 
-/// Phone: the person typed the six digits that the desktop shows. Checked here; three wrong tries end the pairing.
+/// Desktop: the person typed the six digits that the phone shows. Checked here; three wrong tries end the pairing.
 #[tauri::command]
 pub fn sync_enter_code(vault: Shared, syncing: Syncing, code: String) -> Result<(), AppError> {
-    if !is_phone(&vault) {
+    if is_phone(&vault) {
         return Err(AppError::InvalidInput);
     }
     syncing.enter_code(&code);

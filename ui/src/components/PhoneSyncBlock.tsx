@@ -13,7 +13,7 @@ import SyncStatusPanel from './SyncStatusPanel'
 import { Actions, Field, Rows, Subtitle } from '../pages/settings/layout'
 
 /**
- * Settings block of the desktop for the phone: add a phone (a code to scan, six digits to compare), sync with it (a code to
+ * Settings block of the desktop for the phone: add a phone (a code to scan, six digits to type), sync with it (a code to
  * scan every time), and forget a phone. Nothing here talks to a server; the phone connects to this computer on the home network.
  */
 export default function PhoneSyncBlock({ locale, timezone }: { locale: string; timezone: string }) {
@@ -153,7 +153,7 @@ export default function PhoneSyncBlock({ locale, timezone }: { locale: string; t
         <SyncStatusPanel
           status={status}
           side="desktop"
-          onEnterCode={() => undefined}
+          onEnterCode={(code) => void syncApi.enterCode(code).then(refresh, (e) => say(errorText(e), 'error'))}
           onDecide={(choices) => void syncApi.decide(choices).then(refresh, (e) => say(errorText(e), 'error'))}
           onCancel={() => void cancel()}
           onDone={() => void acknowledge()}

@@ -7,7 +7,7 @@ import { Today } from './today.ts'
 
 // What the Rust side sends, as its own tests show it (sync/service.rs, sync/peers.rs, vault.rs).
 const waiting = { state: 'waiting', purpose: 'sync', qr: 'MNY1:x', address: '192.168.1.2:5000', expiresInSecs: 120 }
-const showCode = { state: 'showCode', purpose: 'pair', code: '123456', peer: 'Phone' }
+const showCode = { state: 'showCode', purpose: 'pair', code: '123456' }
 const enterCode = { state: 'enterCode', purpose: 'pair', triesLeft: 2, wrong: true }
 const reviewing = {
   state: 'reviewing',

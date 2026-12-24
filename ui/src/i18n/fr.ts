@@ -62,6 +62,7 @@ export const fr: Messages = {
   'error.file_missing': "cet appareil n'a pas le fichier. synchronise avec l'autre appareil pour le récupérer.",
   'error.file_damaged': "le fichier n'a pas pu être ouvert. il est peut-être endommagé.",
   'error.erased': 'ce téléphone a été effacé après 5 phrases secrètes fausses. associe-le de nouveau à ton ordinateur.',
+  'error.busy': "trop d'essais à la fois. réessaie dans un instant.",
   'error.invalid_backup': "ce fichier n'est pas une sauvegarde meowny, ou il est endommagé.",
   'error.internal': "quelque chose s'est mal passé.",
 
@@ -639,8 +640,8 @@ export const fr: Messages = {
   'common.areYouSure': 'es-tu sûr ?',
   'rec.confirmTitle': '{action} : {name}',
   // Conflicts and the direction of a sync
-  'sync.digitsShow': 'saisis ce code sur ton téléphone.',
-  'sync.digitsEnter': 'saisis le code affiché sur ton ordinateur',
+  'sync.digitsShow': 'saisis ce code sur ton ordinateur.',
+  'sync.digitsEnter': 'saisis le code affiché sur ton téléphone',
   'sync.digitsWrong': "ce n'est pas le bon code. il reste {count} essais.",
   'sync.reviewTitle': 'quelle version est la bonne ?',
   'sync.reviewing': 'choisis la version à garder.',

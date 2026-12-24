@@ -130,15 +130,41 @@ fn read_exact(stream: &mut TcpStream, buf: &mut [u8], idle: Duration, end: Insta
     Ok(())
 }
 
-fn write_all(stream: &mut TcpStream, bytes: &[u8], idle: Duration) -> Result<(), NetError> {
-    stream.set_write_timeout(Some(idle)).map_err(|_| NetError::Io)?;
-    stream.write_all(bytes).and_then(|_| stream.flush()).map_err(|e| {
-        if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) {
-            NetError::Timeout
-        } else {
-            NetError::Closed
+/// How long a write waits before it tries again when the other side is not reading.
+const WRITE_RETRY: Duration = Duration::from_millis(2);
+
+/// Writes all of `bytes` before `end`, with the same limits as `read_exact`: a peer that reads slowly must not outlast the session, or
+/// a cancel. The socket does not block meanwhile, for a write that times out does not say on every system how much of it went out.
+fn write_all(stream: &mut TcpStream, bytes: &[u8], idle: Duration, end: Instant, cancel: Option<&AtomicBool>) -> Result<(), NetError> {
+    stream.set_nonblocking(true).map_err(|_| NetError::Io)?;
+    let result = write_waiting(stream, bytes, idle, end, cancel);
+    stream.set_nonblocking(false).map_err(|_| NetError::Io)?;
+    result
+}
+
+fn write_waiting(stream: &mut TcpStream, bytes: &[u8], idle: Duration, end: Instant, cancel: Option<&AtomicBool>) -> Result<(), NetError> {
+    let mut done = 0;
+    let mut last_data = Instant::now();
+    while done < bytes.len() {
+        if cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
+            return Err(NetError::Cancelled);
         }
-    })
+        let now = Instant::now();
+        if now >= end || now.duration_since(last_data) >= idle {
+            return Err(NetError::Timeout);
+        }
+        match stream.write(&bytes[done..]) {
+            Ok(0) => return Err(NetError::Closed),
+            Ok(n) => {
+                done += n;
+                last_data = Instant::now();
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(WRITE_RETRY),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(_) => return Err(NetError::Closed),
+        }
+    }
+    Ok(())
 }
 
 /// An open session over a connection: messages go in and out sealed, one per frame.
@@ -177,7 +203,11 @@ impl Channel {
         let mut frame = Vec::with_capacity(4 + sealed.len());
         frame.extend_from_slice(&crypto::frame_header(sealed.len()));
         frame.extend_from_slice(&sealed);
-        write_all(&mut self.stream, &frame, self.idle)
+        // The word that says why this ends still goes out after a cancel, but it does not wait long for a peer that does not read.
+        if matches!(message, Message::Error(_)) {
+            return write_all(&mut self.stream, &frame, self.limits.handshake, Instant::now() + self.limits.handshake, None);
+        }
+        write_all(&mut self.stream, &frame, self.idle, self.ends, self.cancel.as_deref())
     }
 
     pub fn receive(&mut self) -> Result<Message, NetError> {
@@ -275,7 +305,7 @@ impl Window {
         let accepted = crypto::accept(self.kind, &self.session_id, &self.candidates, &m1).map_err(|_| Failed::Bad)?;
         let index = accepted.index;
         let (m2, session) = accepted.reply().map_err(|_| Failed::Other)?;
-        write_all(&mut stream, &m2, self.limits.handshake).map_err(|_| Failed::Other)?;
+        write_all(&mut stream, &m2, self.limits.handshake, Instant::now() + self.limits.handshake, Some(cancel)).map_err(|_| Failed::Other)?;
         Ok((Channel::new(stream, session, self.limits, Some(cancel.clone())), index))
     }
 }
@@ -292,7 +322,7 @@ pub fn connect(payload: &Payload, ikm: Ikm, limits: Limits, cancel: Option<Arc<A
     for address in payload.socket_addresses() {
         let Ok(mut stream) = TcpStream::connect_timeout(&address, limits.connect) else { continue };
         let (initiator, m1) = Initiator::start(payload.kind, payload.session_id, ikm.clone())?;
-        write_all(&mut stream, &m1, limits.handshake)?;
+        write_all(&mut stream, &m1, limits.handshake, Instant::now() + limits.handshake, cancel.as_deref())?;
         let mut m2 = [0u8; M2_LEN];
         read_exact(&mut stream, &mut m2, limits.handshake, Instant::now() + limits.handshake, cancel.as_deref())?;
         let session = initiator.finish(&m2)?;
@@ -546,6 +576,55 @@ mod tests {
         let started = Instant::now();
         assert!(matches!(phone.receive(), Err(NetError::Timeout)));
         assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    /// Sends until it fails, and says how it failed and after how long. The peer is kept open by the caller.
+    fn send_until_it_fails(desktop: &mut Channel) -> (NetError, Duration) {
+        let started = Instant::now();
+        loop {
+            let message = Message::Chunk(crate::sync::wire::ChunkMessage { data: "A".repeat(32 * 1024), last: false });
+            if let Err(error) = desktop.send(&message) {
+                return (error, started.elapsed());
+            }
+        }
+    }
+
+    #[test]
+    fn a_cancel_ends_a_send_to_a_peer_that_does_not_read() {
+        let limits = Limits { idle: Duration::from_secs(20), session: Duration::from_secs(20), ..quick() };
+        let (w, payload) = window(vec![sync_ikm()], limits);
+        let cancel = Arc::new(AtomicBool::new(false));
+        let server = serve(w, cancel.clone());
+        let _phone = connect(&payload, sync_ikm(), limits, None).unwrap();
+        let (mut desktop, _) = server.join().unwrap().unwrap();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(300));
+            cancel.store(true, Ordering::Relaxed);
+        });
+        let (error, after) = send_until_it_fails(&mut desktop);
+        assert!(matches!(error, NetError::Cancelled), "{error:?}");
+        assert!(after < Duration::from_secs(3), "{after:?}");
+    }
+
+    #[test]
+    fn a_peer_that_reads_slowly_does_not_outlast_the_session() {
+        let limits = Limits { idle: Duration::from_secs(20), session: Duration::from_millis(700), ..quick() };
+        let (w, payload) = window(vec![sync_ikm()], limits);
+        let server = serve(w, Arc::new(AtomicBool::new(false)));
+        let mut phone = connect(&payload, sync_ikm(), limits, None).unwrap();
+        let (mut desktop, _) = server.join().unwrap().unwrap();
+        // takes a little at a time, so that every write makes some progress
+        let reader = thread::spawn(move || {
+            let mut some = [0u8; 64 * 1024];
+            while matches!(phone.stream.read(&mut some), Ok(n) if n > 0) {
+                thread::sleep(Duration::from_millis(20));
+            }
+        });
+        let (error, after) = send_until_it_fails(&mut desktop);
+        assert!(matches!(error, NetError::Timeout), "{error:?}");
+        assert!(after < Duration::from_secs(3), "{after:?}");
+        drop(desktop);
+        reader.join().unwrap();
     }
 
     #[test]

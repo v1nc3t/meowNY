@@ -2,8 +2,8 @@
 //! going on (`docs/sync-design.md`, sections 3, 5 and 6).
 //!
 //! At most one thing runs at a time. The desktop opens a window and shows its QR code (`Waiting`); the phone is handed the text of a
-//! scanned code (`scan`). A pairing stops at `ShowCode` (desktop) and `EnterCode` (phone) until the person has typed the six digits that
-//! the desktop shows on the phone. A sync that finds the same thing changed on both devices stops at `Reviewing` on the device that
+//! scanned code (`scan`). A pairing stops at `ShowCode` (phone) and `EnterCode` (desktop) until the person has typed the six digits that
+//! the phone shows on the desktop. A sync that finds the same thing changed on both devices stops at `Reviewing` on the device that
 //! takes the changes in, until the person has chosen which version is true.
 //! Everything ends in `Done` (with a summary) or `Failed` (with a reason the screens can put in words), and stays so until the
 //! screen has seen it (`acknowledge`). Locking the app cancels what is running, and nothing here runs while the app is locked.
@@ -18,7 +18,7 @@ use serde::Serialize;
 use super::crypto::{Ikm, Kind, Secret};
 use super::engine::{Choice, ConflictView, Summary, SyncError, Warning};
 use super::files::FilesReport;
-use super::flow::{self, Db, Exchange, FlowError, PairingRequest, Prompts};
+use super::flow::{self, Db, Exchange, FlowError, Prompts};
 use super::net::{self, Limits, NetError, Window};
 use super::peers::{self, Peer};
 use super::qr::Payload;
@@ -117,10 +117,9 @@ pub enum Status {
     Waiting { purpose: Purpose, qr: String, address: String, expires_in_secs: u64 },
     /// The phone is dialling the desktop.
     Connecting { purpose: Purpose },
-    /// Desktop, pairing: the six digits to type on the phone.
-    #[serde(rename_all = "camelCase")]
-    ShowCode { purpose: Purpose, code: String, peer: String },
-    /// Phone, pairing: the person types the six digits that the desktop shows. `wrong` after a try that was not right.
+    /// Phone, pairing: the six digits to type on the desktop.
+    ShowCode { purpose: Purpose, code: String },
+    /// Desktop, pairing: the person types the six digits that the phone shows. `wrong` after a try that was not right.
     #[serde(rename_all = "camelCase")]
     EnterCode { purpose: Purpose, tries_left: u32, wrong: bool },
     Running { purpose: Purpose },
@@ -176,7 +175,7 @@ struct Shared {
     status: Status,
     busy: bool,
     cancel: Arc<AtomicBool>,
-    /// What the person typed on the phone, waiting to be checked.
+    /// What the person typed on the desktop, waiting to be checked.
     typed: Option<String>,
     /// What the person chose for the conflicts, waiting to be carried out.
     choices: Option<Vec<Choice>>,
@@ -229,7 +228,7 @@ impl Inner {
     }
 }
 
-/// How many times the person may type the six digits on the phone before the pairing stops.
+/// How many times the person may type the six digits on the desktop before the pairing stops.
 pub const CODE_TRIES: u32 = 3;
 
 /// What the screens do and ask during a run, by way of the status: the flow calls these, the screens answer through the commands.
@@ -260,8 +259,8 @@ impl ServicePrompts {
 }
 
 impl Prompts for ServicePrompts {
-    fn show_code(&mut self, request: &PairingRequest) {
-        self.inner.set(self.run, Status::ShowCode { purpose: self.purpose, code: request.check_code.clone(), peer: request.peer_name.clone() });
+    fn show_code(&mut self, code: &str) {
+        self.inner.set(self.run, Status::ShowCode { purpose: self.purpose, code: code.to_string() });
     }
 
     fn enter_code(&mut self, expected: &str) -> bool {
@@ -348,7 +347,7 @@ impl<D: Db + 'static> SyncService<D> {
         Ok((shared.run, shared.cancel.clone()))
     }
 
-    /// Phone: the person typed the six digits. Does nothing if no pairing is waiting for them.
+    /// Desktop: the person typed the six digits that the phone shows. Does nothing if no pairing is waiting for them.
     pub fn enter_code(&self, code: &str) {
         let mut shared = self.inner.lock();
         if matches!(shared.status, Status::EnterCode { .. }) {
@@ -566,17 +565,17 @@ mod tests {
         }
     }
 
-    /// Starts a pairing and goes as far as the digits: the desktop shows them, the phone asks for them.
+    /// Starts a pairing and goes as far as the digits: the phone shows them, the desktop asks for them.
     fn pair(desktop: &SyncService<LocalDb>, phone: &SyncService<LocalDb>) -> (Status, Status) {
         desktop.start_pairing("Desktop", Some(LOOPBACK)).unwrap();
         let qr = qr_of(&wait_for(desktop, "the code", |s| matches!(s, Status::Waiting { .. })));
         phone.scan(&qr, "Phone").unwrap();
-        let on_desktop = wait_for(desktop, "the digits", |s| matches!(s, Status::ShowCode { .. }));
-        let on_phone = wait_for(phone, "the field for the digits", |s| matches!(s, Status::EnterCode { .. }));
+        let on_phone = wait_for(phone, "the digits", |s| matches!(s, Status::ShowCode { .. }));
+        let on_desktop = wait_for(desktop, "the field for the digits", |s| matches!(s, Status::EnterCode { .. }));
         (on_desktop, on_phone)
     }
 
-    /// The digits that the desktop shows.
+    /// The digits that the phone shows.
     fn digits(status: &Status) -> String {
         match status {
             Status::ShowCode { code, .. } => code.clone(),
@@ -592,11 +591,11 @@ mod tests {
         assert_eq!(desktop.status(), Status::Idle);
 
         let (on_desktop, on_phone) = pair(&desktop, &phone);
-        let Status::ShowCode { code, peer, .. } = on_desktop else { panic!() };
-        assert_eq!((code.len(), peer.as_str()), (6, "Phone"));
-        assert_eq!(on_phone, Status::EnterCode { purpose: Purpose::Pair, tries_left: CODE_TRIES, wrong: false });
+        let code = digits(&on_phone);
+        assert_eq!(code.len(), 6);
+        assert_eq!(on_desktop, Status::EnterCode { purpose: Purpose::Pair, tries_left: CODE_TRIES, wrong: false });
 
-        phone.enter_code(&code);
+        desktop.enter_code(&code);
         let done = wait_for(&desktop, "done", |s| matches!(s, Status::Done { .. }));
         wait_for(&phone, "done on the phone", |s| matches!(s, Status::Done { .. }));
         let Status::Done { purpose, differences, peer, summary, .. } = done else { panic!() };
@@ -613,19 +612,19 @@ mod tests {
     }
 
     #[test]
-    fn three_wrong_tries_on_the_phone_end_both_with_declined_and_store_nothing() {
+    fn three_wrong_tries_on_the_desktop_end_both_with_declined_and_store_nothing() {
         let (d, p) = (db(), db());
         with_data(&d);
         let (desktop, phone) = (service(&d), service(&p));
-        let (on_desktop, _) = pair(&desktop, &phone);
-        let right = digits(&on_desktop);
+        let (_, on_phone) = pair(&desktop, &phone);
+        let right = digits(&on_phone);
         let wrong = if right == "000000" { "111111" } else { "000000" };
-        phone.enter_code(wrong);
-        let second = wait_for(&phone, "a second try", |s| matches!(s, Status::EnterCode { wrong: true, .. }));
+        desktop.enter_code(wrong);
+        let second = wait_for(&desktop, "a second try", |s| matches!(s, Status::EnterCode { wrong: true, .. }));
         assert_eq!(second, Status::EnterCode { purpose: Purpose::Pair, tries_left: CODE_TRIES - 1, wrong: true });
-        phone.enter_code(wrong);
-        wait_for(&phone, "a third try", |s| matches!(s, Status::EnterCode { tries_left: 1, .. }));
-        phone.enter_code(wrong);
+        desktop.enter_code(wrong);
+        wait_for(&desktop, "a third try", |s| matches!(s, Status::EnterCode { tries_left: 1, .. }));
+        desktop.enter_code(wrong);
         assert_eq!(wait_for(&desktop, "failed", |s| matches!(s, Status::Failed { .. })), Status::Failed { purpose: Purpose::Pair, reason: "declined" });
         assert_eq!(wait_for(&phone, "failed", |s| matches!(s, Status::Failed { .. })), Status::Failed { purpose: Purpose::Pair, reason: "declined" });
         assert_eq!(desktop.devices().unwrap().len() + phone.devices().unwrap().len(), 0);
@@ -636,11 +635,11 @@ mod tests {
         let (d, p) = (db(), db());
         with_data(&d);
         let (desktop, phone) = (service(&d), service(&p));
-        let (on_desktop, _) = pair(&desktop, &phone);
-        let right = digits(&on_desktop);
-        phone.enter_code("12");
-        wait_for(&phone, "another try", |s| matches!(s, Status::EnterCode { wrong: true, .. }));
-        phone.enter_code(&format!(" {right} "));
+        let (_, on_phone) = pair(&desktop, &phone);
+        let right = digits(&on_phone);
+        desktop.enter_code("12");
+        wait_for(&desktop, "another try", |s| matches!(s, Status::EnterCode { wrong: true, .. }));
+        desktop.enter_code(&format!(" {right} "));
         wait_for(&desktop, "done", |s| matches!(s, Status::Done { .. }));
         wait_for(&phone, "done on the phone", |s| matches!(s, Status::Done { .. }));
         assert_eq!(desktop.devices().unwrap().len(), 1);
@@ -651,8 +650,8 @@ mod tests {
         let (d, p) = (db(), db());
         with_data(&d);
         let (desktop, phone) = (service(&d), service(&p));
-        let (on_desktop, _) = pair(&desktop, &phone);
-        phone.enter_code(&digits(&on_desktop));
+        let (_, on_phone) = pair(&desktop, &phone);
+        desktop.enter_code(&digits(&on_phone));
         wait_for(&desktop, "done", |s| matches!(s, Status::Done { .. }));
         wait_for(&phone, "done", |s| matches!(s, Status::Done { .. }));
         desktop.acknowledge();
@@ -744,8 +743,8 @@ mod tests {
         let (d, p) = (db(), db());
         with_data(&d);
         let (desktop, phone) = (service(&d), service(&p));
-        let (on_desktop, _) = pair(&desktop, &phone);
-        phone.enter_code(&digits(&on_desktop));
+        let (_, on_phone) = pair(&desktop, &phone);
+        desktop.enter_code(&digits(&on_phone));
         wait_for(&desktop, "done", |s| matches!(s, Status::Done { .. }));
         let id = desktop.devices().unwrap()[0].device_id.clone();
         assert!(desktop.remove_device(&id).unwrap());
@@ -762,8 +761,8 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"state":"waiting","purpose":"sync","qr":"MNY1:x","address":"192.168.1.2:5000","expiresInSecs":120}"#
         );
-        let shown = Status::ShowCode { purpose: Purpose::Pair, code: "123456".into(), peer: "Phone".into() };
-        assert_eq!(serde_json::to_string(&shown).unwrap(), r#"{"state":"showCode","purpose":"pair","code":"123456","peer":"Phone"}"#);
+        let shown = Status::ShowCode { purpose: Purpose::Pair, code: "123456".into() };
+        assert_eq!(serde_json::to_string(&shown).unwrap(), r#"{"state":"showCode","purpose":"pair","code":"123456"}"#);
         let asked = Status::EnterCode { purpose: Purpose::Pair, tries_left: 2, wrong: true };
         assert_eq!(serde_json::to_string(&asked).unwrap(), r#"{"state":"enterCode","purpose":"pair","triesLeft":2,"wrong":true}"#);
         let review = Status::Reviewing {

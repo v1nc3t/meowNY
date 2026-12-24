@@ -61,6 +61,7 @@ export const ro: Messages = {
   'error.file_missing': 'acest dispozitiv nu are fișierul. sincronizează cu celălalt dispozitiv ca să-l recuperezi.',
   'error.file_damaged': 'fișierul nu a putut fi deschis. poate fi deteriorat.',
   'error.erased': 'acest telefon a fost șters după 5 fraze de acces greșite. asociază-l din nou cu calculatorul.',
+  'error.busy': 'prea multe încercări deodată. încearcă din nou peste puțin.',
   'error.invalid_backup': 'acest fișier nu este o copie de rezervă meowny sau este deteriorat.',
   'error.internal': 'ceva nu a mers bine.',
 
@@ -637,8 +638,8 @@ export const ro: Messages = {
   'common.areYouSure': 'ești sigur?',
   'rec.confirmTitle': '{action}: {name}',
   // Conflicts and the direction of a sync
-  'sync.digitsShow': 'scrie acest cod pe telefon.',
-  'sync.digitsEnter': 'scrie codul pe care îl arată calculatorul',
+  'sync.digitsShow': 'scrie acest cod pe calculator.',
+  'sync.digitsEnter': 'scrie codul pe care îl arată telefonul',
   'sync.digitsWrong': 'acesta nu este codul. au mai rămas {count} încercări.',
   'sync.reviewTitle': 'care versiune este corectă?',
   'sync.reviewing': 'alege ce versiune păstrezi.',

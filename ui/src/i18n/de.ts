@@ -63,6 +63,7 @@ export const de: Messages = {
   'error.file_missing': 'diese datei ist auf diesem gerät nicht vorhanden. synchronisiere mit dem anderen gerät, um sie zurückzuholen.',
   'error.file_damaged': 'die datei ließ sich nicht öffnen. sie ist möglicherweise beschädigt.',
   'error.erased': 'dieses handy wurde nach 5 falschen passphrasen gelöscht. koppele es neu mit deinem computer.',
+  'error.busy': 'zu viele versuche auf einmal. versuche es gleich noch einmal.',
   'error.invalid_backup': 'diese datei ist kein meowny-backup oder sie ist beschädigt.',
   'error.internal': 'etwas ist schiefgelaufen.',
 
@@ -640,8 +641,8 @@ export const de: Messages = {
   'common.areYouSure': 'bist du sicher?',
   'rec.confirmTitle': '{action}: {name}',
   // Conflicts and the direction of a sync
-  'sync.digitsShow': 'gib diesen code auf deinem handy ein.',
-  'sync.digitsEnter': 'gib den code ein, den dein computer zeigt',
+  'sync.digitsShow': 'gib diesen code auf deinem computer ein.',
+  'sync.digitsEnter': 'gib den code ein, den dein handy zeigt',
   'sync.digitsWrong': 'das ist nicht der code. noch {count} versuche.',
   'sync.reviewTitle': 'welche version stimmt?',
   'sync.reviewing': 'wähle, welche version bleibt.',

@@ -1668,7 +1668,7 @@ fn a_device_that_speaks_protocol_9_is_told_to_update_whichever_of_the_two_it_is(
     let (a, b) = (device("EUR"), device("EUR"));
     let new = engine::hello(&a, "desktop", "0.1.0", now()).unwrap();
     let mut old = engine::hello(&b, "phone", "0.1.0", now()).unwrap();
-    assert_eq!(new.protocol, 13);
+    assert_eq!(new.protocol, 14);
     old.protocol = 9;
     assert!(matches!(engine::check_hello(&new, &old, now()), Err(SyncError::ProtocolMismatch)));
     assert!(matches!(engine::check_hello(&old, &new, now()), Err(SyncError::ProtocolMismatch)));
@@ -2487,7 +2487,7 @@ fn a_device_that_speaks_protocol_10_is_told_to_update_whichever_of_the_two_it_is
     let (a, b) = (device("EUR"), device("EUR"));
     let new = engine::hello(&a, "desktop", "0.1.0", now()).unwrap();
     let mut old = engine::hello(&b, "phone", "0.1.0", now()).unwrap();
-    assert_eq!(new.protocol, 13);
+    assert_eq!(new.protocol, 14);
     old.protocol = 10;
     assert!(matches!(engine::check_hello(&new, &old, now()), Err(SyncError::ProtocolMismatch)));
     assert!(matches!(engine::check_hello(&old, &new, now()), Err(SyncError::ProtocolMismatch)));

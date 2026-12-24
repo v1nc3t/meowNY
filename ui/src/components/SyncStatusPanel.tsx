@@ -8,7 +8,7 @@ import { Logo } from './ui/Pixel'
 import ReviewModal from './ReviewModal'
 
 /**
- * What a pairing or a sync is doing, in words, for both apps: the code to scan (desktop), the six digits to compare, the
+ * What a pairing or a sync is doing, in words, for both apps: the code to scan (desktop), the six digits (shown on the phone, typed on the desktop), the
  * progress, and at the end what changed or why it stopped. It only shows the status it is given.
  */
 export default function SyncStatusPanel({
@@ -22,8 +22,8 @@ export default function SyncStatusPanel({
   status: Status
   /** Which device this is, for the words "this computer" and "your phone". */
   side: 'desktop' | 'phone'
-  /** Phone: the person typed the six digits. */
-  onEnterCode: (code: string) => void
+  /** Desktop: the person typed the six digits. */
+  onEnterCode?: (code: string) => void
   /** The person chose for each conflict. */
   onDecide: (choices: Choice[]) => void
   onCancel: () => void
@@ -36,7 +36,7 @@ export default function SyncStatusPanel({
   function submitDigits(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (typed.length === 6) {
-      onEnterCode(typed)
+      onEnterCode?.(typed)
       setTyped('')
     }
   }

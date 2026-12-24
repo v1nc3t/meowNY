@@ -67,6 +67,7 @@ export const en = {
   'error.file_missing': 'this device does not have the file. sync with the other device to bring it back.',
   'error.file_damaged': 'the file could not be opened. it may be damaged.',
   'error.erased': 'this phone was erased after 5 wrong passphrases. pair it with your computer again.',
+  'error.busy': 'too many tries at once. try again in a moment.',
   'error.invalid_backup': 'that file is not a meowny backup, or it is damaged.',
   'error.internal': 'something went wrong.',
 
@@ -652,8 +653,8 @@ export const en = {
   'common.areYouSure': 'are you sure?',
   'rec.confirmTitle': '{action}: {name}',
   // Conflicts and the direction of a sync
-  'sync.digitsShow': 'type this code on your phone.',
-  'sync.digitsEnter': 'type the code that your computer shows',
+  'sync.digitsShow': 'type this code on your computer.',
+  'sync.digitsEnter': 'type the code that your phone shows',
   'sync.digitsWrong': 'that is not the code. {count} tries left.',
   'sync.reviewTitle': 'which version is right?',
   'sync.reviewing': 'choose which version to keep.',

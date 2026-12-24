@@ -80,9 +80,9 @@ export const Status = z.discriminatedUnion('state', [
   z.object({ state: z.literal('waiting'), purpose: Purpose, qr: z.string().min(1), address: z.string(), expiresInSecs: count }),
   /** The phone is dialling the desktop. */
   z.object({ state: z.literal('connecting'), purpose: Purpose }),
-  /** Desktop, pairing: the six digits to type on the phone. */
-  z.object({ state: z.literal('showCode'), purpose: Purpose, code: z.string().regex(/^\d{6}$/), peer: z.string() }),
-  /** Phone, pairing: the person types the six digits that the desktop shows. */
+  /** Phone, pairing: the six digits to type on the desktop. */
+  z.object({ state: z.literal('showCode'), purpose: Purpose, code: z.string().regex(/^\d{6}$/) }),
+  /** Desktop, pairing: the person types the six digits that the phone shows. */
   z.object({ state: z.literal('enterCode'), purpose: Purpose, triesLeft: count, wrong: z.boolean() }),
   z.object({ state: z.literal('running'), purpose: Purpose }),
   /** This device has conflicts to review; `more` further ones are settled by the newer change. */
@@ -144,7 +144,7 @@ export const syncApi = {
    * `address` is another address of this computer on the home network, for one that is on several networks; empty is the system's choice.
    */
   startPairing: (name: string, address = '') => call('sync_start_pairing', z.null(), { name, address: address.trim() || null }).then(() => undefined),
-  /** Phone: the person typed the six digits that the desktop shows. Three wrong tries end the pairing. */
+  /** Desktop: the person typed the six digits that the phone shows. Three wrong tries end the pairing. */
   enterCode: (code: string) => call('sync_enter_code', z.null(), { code }).then(() => undefined),
   /** The person chose, for each conflict in the order shown, which version is true. */
   decide: (choices: Choice[]) => call('sync_decide', z.null(), { choices }).then(() => undefined),

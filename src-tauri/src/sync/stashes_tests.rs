@@ -1050,7 +1050,7 @@ fn a_device_that_speaks_protocol_11_is_told_to_update_whichever_of_the_two_it_is
     let (a, b) = (device("EUR"), device("EUR"));
     let new = engine::hello(&a, "desktop", "0.1.0", now()).unwrap();
     let mut old = engine::hello(&b, "phone", "0.1.0", now()).unwrap();
-    assert_eq!(new.protocol, 13);
+    assert_eq!(new.protocol, 14);
     old.protocol = 11;
     assert!(matches!(engine::check_hello(&new, &old, now()), Err(SyncError::ProtocolMismatch)));
     assert!(matches!(engine::check_hello(&old, &new, now()), Err(SyncError::ProtocolMismatch)));

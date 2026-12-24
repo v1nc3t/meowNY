@@ -930,7 +930,7 @@ const SECTIONS = [
           'On the phone, open meowNY and press **get started**. Choose a language, type a passphrase twice (at least 12 characters) and press **create**.',
           'On the computer, open **settings** › **phone** and press **add a phone**. A QR code appears, with a countdown.',
           'On the phone, press **scan the code** and point the camera at it.',
-          'The computer shows six digits. Type them on the phone.',
+          'The phone shows six digits. Type them on the computer.',
           'Wait for **paired with** and the name of the other device. Your data is copied to the phone.',
         ],
       },

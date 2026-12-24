@@ -52,12 +52,14 @@ address is the system's choice, shown in words, with a field to type another.
 
 1. Desktop "add a phone": new PS, a 5-minute listener for one connection, a kind-2 QR holding the PS.
 2. The phone connects; the section 6 handshake runs with the PS alone.
-3. Both derive a 6-digit check code (`HKDF-Expand(prk, "check")`, first 4 bytes mod 1,000,000). The desktop shows it,
-   the person **types** it on the phone, which sends `accept` only on a match. Three misses end the pairing.
+3. Both derive a 6-digit check code (`HKDF-Expand(prk, "check")`, first 4 bytes mod 1,000,000). The phone shows it,
+   the person **types** it on the desktop, which compares it itself. Three misses end the pairing. The desktop sends nothing
+   but an error, and stores nothing, before a match; there is no message with which a phone can say that the digits were right.
 4. Ids and names are swapped; the desktop sends the full copy. Nothing is stored before the digits match.
 
 Only an empty phone pairs (or one already paired with this desktop, which keeps its data). The PS is in the clear in
-the pairing QR: single use, short life and typed digits defend it.
+the pairing QR: single use, short life and the digits defend it. Someone who photographs the code and connects first gets
+nothing, because the person has no phone in hand that shows the digits; section 7 says what a photo still gives.
 
 ## 6. The connection and the handshake
 
@@ -78,19 +80,25 @@ Frames         length(4) || seal(K_dir, nonce = 0x00000000 || counter(8), aad = 
 - The desktop reads 66 bytes within 3 seconds, closes silently on anything wrong, burns the OTS as soon as M1 opens,
   and closes the listener after 5 bad handshakes or 30 connections.
 - A wrong, repeated or skipped counter, a frame that does not open, or a reflected frame ends the session.
-- Limits: 10 minutes, 30 seconds of silence, 256 MiB.
+- Limits, for sending as for receiving, and a cancel or a lock ends both at once: 10 minutes, 30 seconds of silence, 256 MiB.
 
 ## 7. What each secret is for
 
-Network only, a photo of the QR, or the PS alone: no sync, nothing readable. PS plus the QR of a window still open:
+Network only, a photo of a sync QR, or the PS alone: no sync, nothing readable. PS plus the QR of a window still open:
 one sync in that window. PS plus a photo of an old QR plus a recording of that session: that session can be read.
-There is no Diffie-Hellman step, so that last case is the honest limit. Secrets are 256 random bits, not passwords.
+There is no Diffie-Hellman step, so that last case is the honest limit.
+
+A photo of the **pairing** QR is worth more, for it holds the PS. With it, someone on the network path at that moment can read
+the pairing and its full copy, from a recording too, and can stand between the two devices: the side that answers picks `Nd` last,
+so it can try values until both codes are the same six digits. They also have the PS from then on, which still needs the QR of a
+sync to be of use. Pair where nobody can see the screen. Closing this takes an ephemeral key exchange with a commitment
+(section 15). Secrets are 256 random bits, not passwords.
 
 ## 8. What is sent, and how the two sides end up equal
 
 JSON messages with a `t` field, one per frame, long lists split. Money in minor units.
 
-1. `hello`: id, name, versions (schema must match; protocol 13: loans and deposits), wall clock (a gap
+1. `hello`: id, name, versions (schema must match; protocol 14: the digits of a pairing are typed on the desktop), wall clock (a gap
    above a minute is told to the person, never stops the sync; section 10), currency generation, `since`, and the direction the
    desktop chose (both ways, to the computer, to the phone). Right after it the phone takes the computer's clock as the reference
    (section 10).
@@ -165,7 +173,7 @@ Documents: `documents-design.md`, section 10.
 
 Rows from the other device are untrusted. Only synced tables and known fields; the same checks as the screens and the
 API; bound parameters only; a fixed order (settings, categories, friends, accounts, recurring, budgets, transactions,
-transfers, stashes, stash entries, ledger, documents, links, markers); unknown references stop the sync; `foreign_key_check` and `integrity_check` before commit. The markers are applied in the order ledger entries, transactions, stash entries, transfers, budgets,
+transfers, stashes, stash entries, ledger, documents, links, markers); unknown references stop the sync; `foreign_key_check` before commit. The markers are applied in the order ledger entries, transactions, stash entries, transfers, budgets,
 recurring items, links, documents, stashes, accounts, so that a row deleted in the same batch is gone before the deletion of its parent would give it a newer stamp. The rules
 of the delta of a stash (what a local write may put in or take out) are checked on the device that writes, never by a sync: two devices may each stay within them and
 together go beyond (a stash above its target or below 0, an account with less than nothing free), and nothing is refused or repaired (`stash-design.md`, section 7.6).
@@ -176,22 +184,25 @@ Nothing from a sync is logged.
 - Passphrase vault (Argon2), no OS keychain; 5 wrong passphrases erase the data, keys and PS (warnings from the 3rd);
   pair again to get a full copy back. No recovery key, no remote wipe.
 - A backup restore on either device gives a new device id and removes the pairings.
-- Android (`scripts/android-patch.py`): `allowBackup="false"`, `FLAG_SECURE`, and an R8 rule that keeps ML Kit's
+- Android (`scripts/android-patch.py`): `allowBackup="false"`, `dataExtractionRules` that leave everything out, `FLAG_SECURE`, and an R8 rule that keeps ML Kit's
   registrars (without it the release app crashes when the camera opens). iOS: data folder kept out of iCloud backups at every
   start; screenshots cannot be blocked; documents are previewed only.
-- Desktop screens live in settings, phone: paired phones, add, sync, the QR with countdown, the six digits, the summary.
+- Desktop screens live in settings, phone: paired phones, add, sync, the QR with countdown, the field for the six digits, the summary.
 
 ## 14. Threats and what stops them
 
 Eavesdropping, tampering, replay and reflection: sealed, numbered, direction-bound frames and a burned OTS. A fake
-desktop or phone cannot make M2 or M1. Port scans get no answer, and floods close the listener. A lost phone has the
-vault, the erase, and removal on the desktop. A bad row from a paired device: section 12. Not protected: malware on an
+desktop or phone cannot make M2 or M1 without the code on the screen, and with a pairing code it still needs the digits
+(section 7). Port scans get no answer, and floods close the listener. A lost phone has the vault, the erase, and removal
+on the desktop. A bad row from a paired device: section 12. Not protected: malware on an
 unlocked device, the metadata (that a sync happened, when, roughly how much), a wasted sync window.
 
 ## 15. Open points
 
 Per-month hashes if data grows a lot (ten years, 60,000 transactions: a first copy is 28 MB in 1.6 s, an idle sync
-1.5 KB). IPv6 (the QR allows it). Whether markers can ever be dropped. Android 17's local network permission.
+1.5 KB). IPv6 (the QR allows it). An ephemeral key exchange (X25519, with a commitment to the desktop's random value) in
+the pairing, so that a photo of its code gives nothing. Whether markers can ever be dropped. Android 17's local network
+permission.
 
 ## 16. Tests
 
