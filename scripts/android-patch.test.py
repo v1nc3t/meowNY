@@ -2,6 +2,7 @@
 import importlib.util
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("android_patch", Path(__file__).with_name("android-patch.py"))
@@ -71,7 +72,9 @@ class ManifestTests(unittest.TestCase):
         self.assertIn('android:name="android.permission.INTERNET"', once)
         self.assertIn('android:name=".MainActivity"', once)
         self.assertIn("xmlns:tools=", once)
-        self.assertEqual(once.replace('\n        android:allowBackup="false"', ""), MANIFEST, "nothing else in the file changed")
+        rules = '\n        android:dataExtractionRules="@xml/data_extraction_rules"'
+        self.assertIn(rules, once)
+        self.assertEqual(once.replace('\n        android:allowBackup="false"', "").replace(rules, ""), MANIFEST, "nothing else in the file changed")
 
     def test_a_backup_that_was_on_is_turned_off(self):
         first, _, once, _ = self.run_on(MANIFEST.replace("<application", '<application android:allowBackup="true"'))
@@ -86,6 +89,20 @@ class ManifestTests(unittest.TestCase):
     def test_a_manifest_without_an_application_stops_the_build(self):
         with self.assertRaises(SystemExit):
             self.run_on('<manifest xmlns:android="http://schemas.android.com/apk/res/android"></manifest>')
+
+
+class ExtractionRulesTests(unittest.TestCase):
+    def test_nothing_goes_to_a_backup_or_a_new_phone_and_it_is_written_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "res/xml/data_extraction_rules.xml"
+            self.assertTrue(patch.write_extraction_rules(path))
+            self.assertFalse(patch.write_extraction_rules(path))
+            root = ET.fromstring(path.read_bytes())
+            self.assertEqual([part.tag for part in root], ["cloud-backup", "device-transfer"])
+            for part in root:
+                self.assertEqual({rule.tag for rule in part}, {"exclude"})
+                self.assertEqual({rule.get("path") for rule in part}, {"."})
+                self.assertLessEqual({"root", "file", "database", "sharedpref", "external"}, {rule.get("domain") for rule in part})
 
 
 class ActivityTests(unittest.TestCase):

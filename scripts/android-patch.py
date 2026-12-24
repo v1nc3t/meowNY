@@ -5,6 +5,8 @@ What it changes, and why (docs/sync-design.md section 13):
   * AndroidManifest.xml: `android:allowBackup="false"`. Android's backup would copy the app's folder to the person's Google
     account, with the encrypted data, `vault.json` and the secret file side by side; the erase after 5 wrong passphrases would
     then protect nothing. A phone that is lost or replaced gets its data back by pairing with the desktop.
+  * res/xml/data_extraction_rules.xml, named by `android:dataExtractionRules`: from Android 12 on, `allowBackup` alone does not stop
+    some phones from copying the same files straight to a new phone. The rules leave everything out of both.
   * MainActivity.kt: `FLAG_SECURE` on the window. The screen cannot be captured, and the picture of the app in the list of recent
     apps is blank, so no amounts or names show there.
   * proguard-rules.pro: keeps the constructors of ML Kit's registrars (the QR reader of the camera). ML Kit makes them by
@@ -24,20 +26,45 @@ import sys
 from pathlib import Path
 
 
+def set_attribute(tag: str, name: str, value: str) -> str:
+    if re.search(rf"android:{name}\s*=", tag):
+        return re.sub(rf'(android:{name}\s*=\s*)"[^"]*"', rf'\1"{value}"', tag)
+    return tag.replace("<application", f'<application\n        android:{name}="{value}"', 1)
+
+
 def patch_manifest(path: Path) -> bool:
-    """Sets allowBackup to false on <application>, leaving the rest of the file exactly as it is. Returns whether it changed."""
+    """Turns backups and copies to a new phone off on <application>, leaving the rest of the file exactly as it is. Returns whether it changed."""
     text = path.read_text(encoding="utf-8")
     found = re.search(r"<application\b[^>]*>", text, re.S)
     if found is None:
         raise SystemExit(f"{path}: there is no <application> element")
     tag = found.group(0)
-    if re.search(r'android:allowBackup\s*=\s*"false"', tag):
+    patched = set_attribute(set_attribute(tag, "allowBackup", "false"), "dataExtractionRules", "@xml/data_extraction_rules")
+    if patched == tag:
         return False
-    if re.search(r"android:allowBackup\s*=", tag):
-        patched = re.sub(r'(android:allowBackup\s*=\s*)"[^"]*"', r'\1"false"', tag)
-    else:
-        patched = tag.replace("<application", '<application\n        android:allowBackup="false"', 1)
     path.write_text(text[: found.start()] + patched + text[found.end() :], encoding="utf-8")
+    return True
+
+
+DOMAINS = ("root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref")
+EXCLUDED = "".join(f'        <exclude domain="{domain}" path="." />\n' for domain in DOMAINS)
+EXTRACTION_RULES = f"""<?xml version="1.0" encoding="utf-8"?>
+<!-- meowNY (scripts/android-patch.py): nothing of the app goes to a backup or to a new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+{EXCLUDED}    </cloud-backup>
+    <device-transfer>
+{EXCLUDED}    </device-transfer>
+</data-extraction-rules>
+"""
+
+
+def write_extraction_rules(path: Path) -> bool:
+    """Writes the rules the manifest names. Returns whether the file changed."""
+    if path.is_file() and path.read_text(encoding="utf-8") == EXTRACTION_RULES:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(EXTRACTION_RULES, encoding="utf-8")
     return True
 
 
@@ -122,6 +149,8 @@ def main(argv: list[str]) -> None:
     rules = find_one(root, "app/proguard-rules.pro")
     build = find_one(root, "app/build.gradle.kts")
     print(f"{manifest}: {'changed' if patch_manifest(manifest) else 'already done'}")
+    extraction = manifest.parent / "res/xml/data_extraction_rules.xml"
+    print(f"{extraction}: {'changed' if write_extraction_rules(extraction) else 'already done'}")
     print(f"{rules}: {'changed' if patch_proguard(rules, build) else 'already done'}")
     if os.environ.get("MEOWNY_ALLOW_SCREENSHOTS") == "1":
         print("WARNING: the window is open to screenshots. This build is for a test phone only.")
