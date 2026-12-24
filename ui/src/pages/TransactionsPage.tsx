@@ -238,6 +238,8 @@ function TransactionsView({ settings, now }: { settings: MoneySettings; now: Tod
   function onMode(mode: RangeMode) {
     saveChoice('tx.period', mode)
     setFilters((current) => {
+      // after "search all dates" there is no date to start from
+      if (!current.from) return { ...current, ...presentRange(mode, now) }
       const from =
         mode === 'month' && current.mode === 'year' && current.from === now.date.slice(0, 4) ? now.month : shiftBound(current.from, current.mode, mode, 'from')
       return { ...current, mode, from, to: mode === 'date' ? shiftBound(current.to, current.mode, mode, 'to') : from }
@@ -315,6 +317,7 @@ function TransactionsView({ settings, now }: { settings: MoneySettings; now: Tod
   async function onDelete(id: string) {
     try {
       await transactionsApi.remove(id)
+      say(t('common.deleted'), 'success')
     } catch (failure) {
       say(errorText(failure), 'error')
       return
@@ -327,6 +330,7 @@ function TransactionsView({ settings, now }: { settings: MoneySettings; now: Tod
   async function onDeleteTransfer(id: string) {
     try {
       await transfersApi.remove(id)
+      say(t('common.deleted'), 'success')
     } catch (failure) {
       say(errorText(failure), 'error')
       return
@@ -370,7 +374,7 @@ function TransactionsView({ settings, now }: { settings: MoneySettings; now: Tod
   const periodNav =
     filters.mode === 'date' ? (
       <Button variant="outline" className="tx-range-button" aria-expanded={filtersOpen} aria-controls={filtersOpen ? filtersId : undefined} onClick={() => setFiltersOpen((open) => !open)}>
-        {formatDate(filters.from, settings.locale)} – {formatDate(filters.to, settings.locale)}
+        {filters.from ? `${formatDate(filters.from, settings.locale)} – ${formatDate(filters.to, settings.locale)}` : t('tx.allDates')}
       </Button>
     ) : (
       <PeriodNav
@@ -883,10 +887,12 @@ function TransactionsView({ settings, now }: { settings: MoneySettings; now: Tod
         />
       ) : null}
       {deleting ? (
-        <ConfirmModal title={t('rec.confirmTitle', { action: t('common.delete'), name: deleting.name })} onConfirm={() => void onDelete(deleting.id)} onClose={() => setDeleting(null)} />
+        <ConfirmModal action={t('common.delete')} forever title={t('rec.confirmTitle', { action: t('common.delete'), name: deleting.name })} onConfirm={() => void onDelete(deleting.id)} onClose={() => setDeleting(null)} />
       ) : null}
       {deletingTransfer ? (
         <ConfirmModal
+          action={t('common.delete')}
+          forever
           title={t('rec.confirmTitle', { action: t('common.delete'), name: transferName(deletingTransfer) })}
           onConfirm={() => void onDeleteTransfer(deletingTransfer.id)}
           onClose={() => setDeletingTransfer(null)}
@@ -926,7 +932,12 @@ function TransactionsView({ settings, now }: { settings: MoneySettings; now: Tod
         <>
           <div className="tx-pane wide" {...tabPanelProps(tab)}>
             {page.transactions.length === 0 ? (
-              <EmptyState text={emptyText} />
+              filters.q.trim() && filters.from ? (
+                // the search looks only in the dates shown, which is easy to miss
+                <EmptyState text={t('tx.noneInDates')} action={{ label: t('tx.searchAll'), onClick: () => patchFilters({ mode: 'date', from: '', to: '' }) }} />
+              ) : (
+                <EmptyState text={emptyText} />
+              )
             ) : phone ? (
               <>
                 {sums ? <div className="tx-total is-strip">{sums}</div> : null}

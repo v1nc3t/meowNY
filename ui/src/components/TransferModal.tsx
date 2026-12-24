@@ -81,6 +81,7 @@ export default function TransferModal({
     setState((current) => dialogNext(current, 'ok'))
     // the next new row starts in the account the money came from
     rememberAccount(fields.from)
+    say(t('settings.saved'), 'success')
     onSaved()
   }
 

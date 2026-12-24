@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { NavLink } from 'react-router-dom'
+import { useBackCloses } from '../hooks/useBackCloses'
 import { useReturnFocus } from '../hooks/useReturnFocus'
 import { useT } from '../i18n/context'
 import { lockApp } from '../lib/lock'
@@ -45,6 +46,7 @@ export default function PhoneMenu({ id, onClose }: { id: string; onClose: () => 
   }, [closing])
 
   const close = () => setClosing(true)
+  useBackCloses(close)
 
   function onTouchStart(event: TouchEvent) {
     const finger = event.touches[0]
@@ -86,6 +88,8 @@ export default function PhoneMenu({ id, onClose }: { id: string; onClose: () => 
               <NavLink
                 key={item.to}
                 to={item.to}
+                // in place of the entry that Back closes the menu with (lib/backStack.ts)
+                replace={window.history.state?.layer === true}
                 onPointerDown={() => preloadPage(item.page)}
                 onClick={close}
                 className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}

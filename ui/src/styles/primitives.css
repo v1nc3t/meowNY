@@ -511,7 +511,7 @@ ul.card-list > li.card-item.tap-row {
   align-self: stretch;
 }
 
-.row-panel-actions:not(.is-icons) > :is(.ui-btn, a) {
+.row-panel-actions > :is(.ui-btn, a) {
   flex: 1 1 auto;
 }
 

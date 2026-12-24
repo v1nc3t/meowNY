@@ -99,6 +99,7 @@ export default function StashModal({
       return
     }
     setState((current) => dialogNext(current, 'ok'))
+    say(t('settings.saved'), 'success')
     onSaved(saved)
   }
 

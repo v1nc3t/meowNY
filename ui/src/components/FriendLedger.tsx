@@ -285,6 +285,8 @@ export default function FriendLedger({
       ) : null}
       {dialog?.kind === 'delete' ? (
         <ConfirmModal
+          action={t('common.delete')}
+          forever
           title={t('rec.confirmTitle', {
             action: t('common.delete'),
             name: `${t(`debts.kind.${dialog.entry.kind}`)}${dialog.entry.note ? `: ${dialog.entry.note}` : ''}`,

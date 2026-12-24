@@ -19,7 +19,8 @@ export default function QuickAdd({ pageAdd }: { pageAdd: PageAdd | null }) {
   const OWN = [t('tx.add'), t('categories.add'), t('debts.addFriend'), t('code.scan')]
   const go = (path: string, state: object) => {
     setOpen(false)
-    navigate(path, { state })
+    // in place of the entry that Back closes this dialog with (lib/backStack.ts)
+    navigate(path, { state, replace: window.history.state?.layer === true })
   }
 
   return (

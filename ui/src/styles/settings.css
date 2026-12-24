@@ -616,13 +616,13 @@ html.is-phone .gate:has(> .app-footer) {
 }
 
 /* The tokens: the name takes what the rest leaves (a long one wraps), the access and each time are columns in ch (the width of a character
-   of 1rem: "read and write" is 14 characters and "19 Dec 2026, 10:30" 18, of 0.875rem), and the last column is as wide as its button (the
-   head has a hidden copy of the word, so both are the same in every language). The columns need 52em; a narrower table is lines (below). */
+   of 1rem: "read and write" is 14 characters and "19 Dec 2026, 10:30" 18, of 0.875rem), and the last column has the room of its button (the
+   head and the rows are grids of their own, so its width is a length and not that of the word). The columns need 52em; a narrower table is lines (below). */
 /* The access tokens, one value to a cell: the name takes what the rest leaves, then its access, when it expires ("expired 1 Jun 2026, 11:30" is 25
    characters of 0.875rem), when it was last used, and the button that revokes it with the chevron that opens the details. One line to a row: with less
    room the last use goes (under 52em), then the access (under 40em); the details have them. */
 .card-list.token-table {
-  --cols: minmax(0, 1fr) 13ch 22ch 17ch max-content;
+  --cols: minmax(0, 1fr) 13ch 22ch 17ch minmax(max-content, 11rem);
 }
 
 ul.card-list.token-table > li.card-item,
@@ -632,7 +632,7 @@ ul.card-list.token-table > li.list-head {
 
 @container (max-width: 52em) {
   ul.card-list.token-table > :is(li.card-item, li.list-head) {
-    --cols: minmax(0, 1fr) 13ch 22ch max-content;
+    --cols: minmax(0, 1fr) 13ch 22ch minmax(max-content, 11rem);
   }
 
   ul.card-list.token-table :is(.token-used, .head-used) {
@@ -642,7 +642,7 @@ ul.card-list.token-table > li.list-head {
 
 @container (max-width: 40em) {
   ul.card-list.token-table > :is(li.card-item, li.list-head) {
-    --cols: minmax(0, 1fr) 22ch max-content;
+    --cols: minmax(0, 1fr) 22ch minmax(max-content, 11rem);
   }
 
   ul.card-list.token-table :is(.token-scope, .head-scope) {

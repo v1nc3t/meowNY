@@ -110,8 +110,6 @@ function PhoneSync() {
     <section className="tx-page settings-page">
       <PageHeader
         title={t('nav.sync')}
-        // what to do on the computer, behind a help button beside the title
-        help={<p>{t(paired ? 'phone.pairedHint' : 'phone.unpairedHint')}</p>}
         // the text of a code, to try the app without a camera: only in a development build
         more={[(import.meta.env.DEV || import.meta.env.VITE_MEOWNY_TEST_PASTE === '1') && { label: t('phone.paste'), onSelect: () => setPasting(true) }]}
       />
@@ -173,6 +171,8 @@ function PhoneSync() {
                   {t('sync.thisPhone')}
                   <input value={name} onChange={(e) => setName(e.target.value)} maxLength={DEVICE_NAME_MAX} autoComplete="off" />
                 </label>
+                {/* which code, and where it is: without this the button means nothing */}
+                {devices !== null ? <p>{t(paired ? 'phone.pairedHint' : 'phone.unpairedHint')}</p> : null}
                 <div className="actions">
                   <Button disabled={scanning} onClick={() => void onScan()}>
                     {t('phone.scan')}

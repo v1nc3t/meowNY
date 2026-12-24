@@ -1,18 +1,25 @@
 /* The phone shell: the menu behind the logo, the add button and quick menu, and what is phone-only on the pages (the header of a page is in
    page-chrome.css). */
 
+/* The browser's whole size from a 390px wide screen, not the desktop's 0.875 of it: a phone is held at arm's length and tapped with a thumb. The smallest
+   words are 11px and a control (--control-phone) is 44px tall. A narrower screen has less, so that an amount is never cut: 40px at 360. */
+html.is-phone {
+  --dash-row: 9.75rem;
+  font-size: calc(clamp(0.875rem, 4.1vw, 1rem) * var(--text-scale, 1));
+}
+
 html.is-phone button,
 html.is-phone a.ui-btn,
 html.is-phone .pick-button {
   min-height: var(--control-phone);
 }
 
-/* min-height beats the heights that base.css and primitives.css give, so a tap target stays --control-phone (2.5rem) or more. */
+/* min-height beats the heights that base.css and primitives.css give, so a tap target stays --control-phone or more. */
 html.is-phone input:not([type='checkbox'], [type='radio']),
 html.is-phone select,
 html.is-phone textarea {
   min-height: var(--control-phone);
-  font-size: 1.15rem;
+  font-size: 1rem;
 }
 
 html.is-phone input[type='checkbox'],

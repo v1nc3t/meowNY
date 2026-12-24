@@ -306,7 +306,7 @@ function gapCells(gap: BudgetGap | null, money: (amount: string) => string) {
 
 /**
  * What is left of a budget (or still to come, for income) as an amount cell: red when an expense went over, green when income reached its budget.
- * Nothing left reads as the quiet dash, as does a category with no budget (`gap` is null): no colour for what is not there.
+ * Nothing left is a quiet zero, and a category with no budget (`gap` is null) a dash: no colour for either.
  */
 function leftAmount(gap: BudgetGap | null, money: (amount: string) => string) {
   if (!gap || Number(gap.left) === 0) return <span className="cell-amount cell-none">{gap ? money(gap.left) : '—'}</span>

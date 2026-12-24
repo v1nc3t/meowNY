@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react'
+import { useBackCloses } from '../hooks/useBackCloses'
 import { useFootLine } from '../hooks/useFootLine'
 import { useReturnFocus } from '../hooks/useReturnFocus'
 import { useT } from '../i18n/context'
@@ -58,6 +59,7 @@ export default function Modal({
 
   // before the dialog takes the focus
   useReturnFocus()
+  useBackCloses(onClose)
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

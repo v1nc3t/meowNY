@@ -92,6 +92,7 @@ export default function SettingsPage() {
   function helpFor(id: SectionId): ReactNode {
     if (id === 'region') return phone ? <p>{t('settings.currencyOnDesktop')}</p> : currencyLocked ? <p>{t('settings.currencyLocked')}</p> : undefined
     if (id === 'notifications') return <p>{t(phone ? 'settings.reminderPhone' : 'settings.reminderDesktop')}</p>
+    if (id === 'recovery') return <p>{t('settings.recoveryHelp')}</p>
     if (id === 'about' && !isServed()) return <p>{t(phone ? 'update.helpPhone' : 'update.help')}</p>
     return undefined
   }

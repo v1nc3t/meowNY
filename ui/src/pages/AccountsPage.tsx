@@ -335,6 +335,7 @@ function AccountsView({ settings, now }: { settings: MoneySettings; now: Today }
   )
   /** The top of the list: add an account and transfer, a switch for the archived ones, and what all accounts hold. */
   const listHeader = () => ({
+    help: <p>{t('accounts.help')}</p>,
     actions: [
       { label: t('accounts.add'), icon: 'add', primary: true, shortcut: 'new' as const, onClick: () => setDialog({ kind: 'add' }) },
       canTransfer && { label: t('transfers.add'), icon: 'sync', onClick: () => setDialog({ kind: 'transfer', transfer: null }) },
@@ -477,6 +478,7 @@ function AccountsView({ settings, now }: { settings: MoneySettings; now: Today }
       ) : null}
       {dialog?.kind === 'archive' ? (
         <ConfirmModal
+          action={t('accounts.archive')}
           title={t('rec.confirmTitle', { action: t('accounts.archive'), name: nameOf(dialog.account) })}
           text={
             <>
@@ -492,6 +494,8 @@ function AccountsView({ settings, now }: { settings: MoneySettings; now: Today }
       ) : null}
       {dialog?.kind === 'delete' ? (
         <ConfirmModal
+          action={t('common.delete')}
+          forever
           title={t('rec.confirmTitle', { action: t('common.delete'), name: nameOf(dialog.account) })}
           text={t('accounts.deleteText')}
           pending={pending}
@@ -502,6 +506,8 @@ function AccountsView({ settings, now }: { settings: MoneySettings; now: Today }
       ) : null}
       {dialog?.kind === 'deleteTransfer' ? (
         <ConfirmModal
+          action={t('common.delete')}
+          forever
           title={t('rec.confirmTitle', { action: t('common.delete'), name: dialog.name })}
           pending={pending}
           onConfirm={() => void run(() => transfersApi.remove(dialog.id))}

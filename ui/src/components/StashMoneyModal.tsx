@@ -377,6 +377,8 @@ function MoneyForm({
       </Modal>
       {confirming && entry ? (
         <ConfirmModal
+          action={t('common.delete')}
+          forever
           title={t('rec.confirmTitle', { action: t('common.delete'), name: t('stashes.entryName', { amount: money(entry.amount) }) })}
           text={
             removalText ? (

@@ -184,8 +184,8 @@ const SECTIONS = [
     id: 'budgeting',
     title: 'Budgeting',
     blocks: [
-      { t: 'p', text: 'The pages you use most: **dashboard**, **transactions**, **categories** (your budgets are there) and **recurring**.' },
-      { t: 'p', text: 'On the phone, the pages are in the menu behind the logo. The round **add** button holds each page\'s main action. A row\'s buttons are inside it: tap the row first ([on the phone](#on-phone)).' },
+      { t: 'p', text: 'The pages you use most: **dashboard**, **transactions**, **budgets** (your categories are there) and **recurring**.' },
+      { t: 'p', text: 'On the phone, the pages are in the menu: the three lines and the logo at the top left. The round **add** button holds each page\'s main action. A row\'s buttons are inside it: tap the row first ([on the phone](#on-phone)).' },
       { t: 'h3', id: 'dashboard', text: 'Dashboard' },
       { t: 'p', text: 'Your month at a glance. You can arrange it: move, resize, add and remove widgets.' },
       {
@@ -268,7 +268,7 @@ const SECTIONS = [
         t: 'ol',
         items: [
           'Press **add transaction** (or `n`) and choose **income**.',
-          'Type a name and an amount, and choose an income category. With none yet, **add one** opens **categories** ([income categories](#income)).',
+          'Type a name and an amount, and choose an income category. With none yet, **add one** opens **budgets** ([income categories](#income)).',
           'Under **into account**, choose where the money comes in. It is always asked.',
           'Check the date. An income cannot be split.',
           'Press **done**.',
@@ -293,7 +293,7 @@ const SECTIONS = [
         ],
       },
       { t: 'h3', id: 'categories', text: 'Categories' },
-      { t: 'p', text: '**categories** shows expenses and income for one month, with the **budget history** under them.' },
+      { t: 'p', text: '**budgets** shows the categories, expenses and income for one month, with the **budget history** under them.' },
       {
         t: 'ul',
         items: [
@@ -306,7 +306,7 @@ const SECTIONS = [
       { t: 'p', text: '**Add a category:**' },
       {
         t: 'ol',
-        items: ['Open **categories** and press **add category** (or `n`).', 'Type a name and choose expense or income. Type a budget from this month on, if you want one.', 'Press **done**.'],
+        items: ['Open **budgets** and press **add category** (or `n`).', 'Type a name and choose expense or income. Type a budget from this month on, if you want one.', 'Press **done**.'],
       },
       { t: 'p', text: '**Change the order:**' },
       {
@@ -323,7 +323,7 @@ const SECTIONS = [
       {
         t: 'ol',
         items: [
-          'Open **categories** and choose the month.',
+          'Open **budgets** and choose the month.',
           'Press the pencil on a **total** row for the whole side, or on a category row.',
           'Type the amount. For a total, press **save**, or **clear** to remove it. For a category, press **done**.',
         ],
@@ -340,7 +340,7 @@ const SECTIONS = [
       { t: 'p', text: 'On the phone, the income side is the **income** tab.' },
       {
         t: 'ol',
-        items: ['Open **categories** and choose the **income** tab (on the phone) or look at its income side.', 'Press **add category** (or `n`), type a name and choose **income**.', 'Type a budget if you want one, then press **done**.'],
+        items: ['Open **budgets** and choose the **income** tab (on the phone) or look at its income side.', 'Press **add category** (or `n`), type a name and choose **income**.', 'Type a budget if you want one, then press **done**.'],
       },
       { t: 'h3', id: 'recurring', text: 'Recurring items' },
       { t: 'p', text: 'Rent, salary, subscriptions: what comes back. Two lists, **recurring expenses** and **recurring income**, each with what its running items come to **per month**.' },
@@ -406,7 +406,7 @@ const SECTIONS = [
         items: [
           'You start with one **main account**. While you have only one, only an income asks for an account.',
           'An account can be in another currency ([an account in another currency](#account-currency)).',
-          'A credit, loan or mortgage is on the **debts** tab of **debts** ([loans and mortgages](#loans)). Money set aside for a goal is a [stash](#stashes).',
+          'A credit, loan or mortgage is on the **loans** tab of **debts** ([loans and mortgages](#loans)). Money set aside for a goal is a [stash](#stashes).',
           '**Not in meowNY:** reconciliation (correct the opening balance instead), recurring transfers, rules, and files attached to an account.',
         ],
       },
@@ -761,7 +761,7 @@ const SECTIONS = [
         items: [
           'Open the dialog of a transaction, a recurring item or a debt entry (a new one, or **edit**).',
           'In a transaction, tick **attach documents**. The other two show the area already.',
-          'Press **add file** (or **take photo**), or **attach** to pick a document you have already.',
+          'Press **add file** (or **take photo**), or **choose a saved file** to pick a document you have already.',
           'Press **done**.',
         ],
       },
@@ -842,11 +842,11 @@ const SECTIONS = [
       },
       { t: 'p', text: 'If you type more than the debt, the rest counts as a debt the other way. Tick **no need to pay back** to drop the difference.' },
       { t: 'h3', id: 'loans', text: 'Loans and mortgages' },
-      { t: 'p', text: 'A **credit**, a **loan** or a **mortgage** is an account you owe on. Its balance is what you owe, below 0. They are on the **debts** tab of **debts**, with **total owed** above them.' },
+      { t: 'p', text: 'A **credit**, a **loan** or a **mortgage** is an account you owe on. Its balance is what you owe, below 0. They are on the **loans** tab of **debts**, with **total owed** above them.' },
       {
         t: 'ol',
         items: [
-          'Open **debts**, choose the **debts** tab and press **new debt**.',
+          'Open **debts**, choose the **loans** tab and press **new debt**.',
           'Type a name and choose **credit**, **loan** or **mortgage**.',
           'Type what is **owed** (without a minus) and since when.',
           'Optional: type the **interest rate** and its **period**, and the **installment** you pay each time.',
@@ -978,7 +978,8 @@ const SECTIONS = [
       {
         t: 'ul',
         items: [
-          'The logo at the left of a page\'s title opens the menu: every page and **lock**. A swipe right from the left edge opens it too.',
+          'The three lines and the logo at the left of a page\'s title open the menu: every page and **lock**. A swipe right from the left edge opens it too.',
+          'The phone\'s Back button closes the menu or the dialog on top first, then goes to the page before.',
           'The **⋯** button holds a page\'s second actions and switches such as **show archived**. A **?** beside a title explains the page.',
           'The round **add** button is on every page but settings and sync. It lists the page\'s main action (such as **new stash**), then **add transaction**, **add category**, **add friend** and **scan a bill**.',
           'Tap a row to open it: its facts, one per line, and its buttons.',

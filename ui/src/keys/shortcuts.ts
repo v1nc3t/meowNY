@@ -45,7 +45,7 @@ export const SHORTCUTS: Record<ShortcutId, ShortcutDef> = {
   goTransactions: { keys: ['g', 't'], group: 'go', label: 'keys.goTo', page: 'nav.transactions' },
   goAccounts: { keys: ['g', 'a'], group: 'go', label: 'keys.goTo', page: 'nav.accounts' },
   goStashes: { keys: ['g', 'h'], group: 'go', label: 'keys.goTo', page: 'nav.stashes' },
-  goCategories: { keys: ['g', 'c'], group: 'go', label: 'keys.goTo', page: 'nav.categories' },
+  goCategories: { keys: ['g', 'c'], group: 'go', label: 'keys.goTo', page: 'nav.budgets' },
   goRecurring: { keys: ['g', 'r'], group: 'go', label: 'keys.goTo', page: 'nav.recurring' },
   goDocuments: { keys: ['g', 'o'], group: 'go', label: 'keys.goTo', page: 'nav.documents' },
   goDebts: { keys: ['g', 'f'], group: 'go', label: 'keys.goTo', page: 'nav.debts' },

@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { useBackCloses } from '../hooks/useBackCloses'
 import { useT } from '../i18n/context'
 import Icon from './NavIcon'
 import { Button } from './ui/button'
@@ -11,6 +12,12 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 export type MoreItem =
   | { kind?: 'action'; label: string; icon?: string; onSelect: () => void; danger?: boolean; disabled?: boolean }
   | { kind: 'toggle'; label: string; checked: boolean; onChange: (checked: boolean) => void }
+
+/** In the menu, so it is there only while the menu is open. */
+function BackCloses({ onClose }: { onClose: () => void }) {
+  useBackCloses(onClose)
+  return null
+}
 
 /**
  * The "more" button (the three dots) and its menu, a shadcn DropdownMenu: what a page keeps out of its top line (second actions, switches
@@ -31,6 +38,7 @@ export default function MoreMenu({
 }) {
   const t = useT()
   const button = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
   // The chosen action runs once the menu has gone and the focus is on the button, so a dialog that the action opens remembers the button.
   const chosen = useRef<(() => void) | null>(null)
 
@@ -39,7 +47,7 @@ export default function MoreMenu({
   const iconed = items.some((item) => item.kind !== 'toggle' && item.icon)
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button ref={button} variant="ghost" size="icon" className="icon-btn more-button" aria-label={label ?? t('common.more')} data-row-focus={rowFocus ? true : undefined}>
           <Icon name="more" className="btn-icon" />
@@ -58,6 +66,7 @@ export default function MoreMenu({
           run()
         }}
       >
+        <BackCloses onClose={() => setOpen(false)} />
         {items.map((item, at) =>
           item.kind === 'toggle' ? (
             <DropdownMenuCheckboxItem

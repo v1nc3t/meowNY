@@ -50,6 +50,7 @@ export default function SyncStatusPanel({
       <div className="panel sync-panel is-waiting">
         <QrCode text={status.qr} label={t('sync.qrLabel')} />
         <div className="sync-wait">
+          <p>{t('sync.scanThis')}</p>
           <p className="hint">{t('sync.address', { address: status.address })}</p>
           <p className="sync-countdown" role="timer">
             {t('sync.timeLeft', { time: countdownText(status.expiresInSecs) })}

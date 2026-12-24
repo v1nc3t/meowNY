@@ -171,6 +171,7 @@ function DocumentsView({ settings }: { settings: MoneySettings }) {
     setBusy(true)
     try {
       await documents.remove(deleting.id)
+      say(t('common.deleted'), 'success')
     } catch (failure) {
       say(errorText(failure), 'error')
     } finally {
@@ -386,7 +387,7 @@ function DocumentsView({ settings }: { settings: MoneySettings }) {
       {previewing ? <PreviewModal doc={previewing} onClose={() => setPreviewing(null)} /> : null}
       {linking ? <DocumentLinksModal doc={linking} onClose={() => setLinking(null)} /> : null}
       {deleting ? (
-        <ConfirmModal title={t('rec.confirmTitle', { action: t('common.delete'), name: deleting.name })} pending={busy} onConfirm={() => void onDelete()} onClose={() => setDeleting(null)} />
+        <ConfirmModal action={t('common.delete')} forever title={t('rec.confirmTitle', { action: t('common.delete'), name: deleting.name })} pending={busy} onConfirm={() => void onDelete()} onClose={() => setDeleting(null)} />
       ) : null}
       {page ? (
         <>

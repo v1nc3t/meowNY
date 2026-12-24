@@ -7,6 +7,7 @@ import { transactions as transactionsApi, type Transaction } from '../api/transa
 import { transfers as transfersApi } from '../api/transfers'
 import { useAccounts } from '../hooks/useAccounts'
 import { useAttachments } from '../hooks/useAttachments'
+import { useRegion } from '../hooks/useRegion'
 import { useToast } from '../hooks/toast'
 import { useT } from '../i18n/context'
 import { arrivalText, chooseSide, dialogNext, transferCurrencies, transferSubmit, withArrival, type DialogState } from '../lib/accountDialogs'
@@ -28,7 +29,7 @@ import {
   type EntryTab,
 } from '../lib/entryDialog'
 import { remindersChanged } from '../lib/reminders'
-import { amountString } from '../lib/money'
+import { amountString, formatDate } from '../lib/money'
 import { equalDraft, isShared, toInput, type SplitState } from '../lib/split'
 import type { Account } from '../api/accounts'
 import AccountField from './AccountField'
@@ -135,6 +136,7 @@ function EntryForm({
     const friends = initial.friend ? [{ personId: initial.friend.id, name: initial.friend.name }] : []
     return { ...start, split: { on: true, draft: equalDraft(friends), ready: false, touched: false } }
   })
+  const { locale } = useRegion()
   const [state, setState] = useState<DialogState>('EDITING')
   const [addingCategory, setAddingCategory] = useState(false)
   // The documents area is behind a switch, as the split is. It is open when the transaction already has documents (they are listed
@@ -190,6 +192,8 @@ function EntryForm({
       setState((current) => dialogNext(current, 'error'))
       return
     }
+    // with its day: a row of another month is not in the list under the dialog
+    say(t('tx.savedOn', { date: formatDate(entry.date, locale) }), 'success')
     // the next new row starts in this account
     rememberAccount(remember)
     onSaved()

@@ -10,7 +10,7 @@ import WidgetFrame, { Empty } from '../WidgetFrame'
 /** How many days ahead "upcoming" looks. */
 const AHEAD_DAYS = 30
 
-/** The recurring items that are overdue (their day in red) and then those due in the next days, each leading to the item. */
+/** The recurring items that are overdue (marked in red) and then those due in the next days, each leading to the item. */
 export default function UpcomingWidget() {
   const t = useT()
   const { widget, money, today } = useWidget()
@@ -32,7 +32,7 @@ export default function UpcomingWidget() {
                     {item.name}
                   </Link>
                 </span>
-                <span className={late ? 'legend-pct rec-over' : 'legend-pct'}>{item.nextDueDate === today.date ? t('rec.dueToday') : formatDate(item.nextDueDate, money.locale)}</span>
+                <span className={late ? 'legend-pct rec-over' : 'legend-pct'}>{late ? t('rec.overdue') : item.nextDueDate === today.date ? t('rec.dueToday') : formatDate(item.nextDueDate, money.locale)}</span>
                 <span className="legend-amount">{amount(item)}</span>
               </li>
             ))}

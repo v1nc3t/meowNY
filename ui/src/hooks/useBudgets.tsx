@@ -27,7 +27,7 @@ export function useBudgets({ month, thisMonth, settings }: { month: string; this
   reload: number
   /** Whether the categories and the overview are read: the lists have their height. */
   ready: boolean
-  /** An amount for a list: zero and "not set" both read as a dash. */
+  /** An amount for a list: "not set" reads as a dash. */
   money: (amount: string) => string
 } {
   const { t, language } = useI18n()
@@ -145,7 +145,7 @@ export function useBudgets({ month, thisMonth, settings }: { month: string; this
     }
   }
 
-  const money = (amount: string) => (Number(amount) === 0 ? '—' : formatMoney(amount, settings.currency, settings.locale))
+  const money = (amount: string) => (amount === '' ? '—' : formatMoney(amount, settings.currency, settings.locale))
 
   return {
     half: (type) => ({

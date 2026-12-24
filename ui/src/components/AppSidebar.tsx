@@ -32,6 +32,7 @@ export default function AppSidebar({
           className="sidebar-toggle"
           aria-expanded={!collapsed}
           aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
+          title={collapsed ? t('nav.expand') : t('nav.collapse')}
           {...tip('sidebar', collapsed ? t('nav.expand') : t('nav.collapse'))}
           onClick={onToggle}
         >
@@ -48,6 +49,7 @@ export default function AppSidebar({
             onMouseEnter={() => preloadPage(item.page)}
             onFocus={() => preloadPage(item.page)}
             aria-label={t(item.label)}
+            title={collapsed ? t(item.label) : undefined}
             {...tip(item.shortcut)}
             className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}
           >
@@ -58,11 +60,11 @@ export default function AppSidebar({
       </nav>
 
       <div className="sidebar-footer">
-        <button type="button" className="exit-btn" aria-label={t('nav.lockTitle')} {...tip('lock')} onClick={lockApp}>
+        <button type="button" className="exit-btn" aria-label={t('nav.lockTitle')} title={collapsed ? t('nav.lockTitle') : undefined} {...tip('lock')} onClick={lockApp}>
           <Icon name="exit" />
           <span className="nav-label">{t('nav.lock')}</span>
         </button>
-        <button type="button" className="exit-btn" aria-label={t('nav.shortcuts')} {...tip('help')} onClick={() => runShortcut('help')}>
+        <button type="button" className="exit-btn" aria-label={t('nav.shortcuts')} title={collapsed ? t('nav.shortcuts') : undefined} {...tip('help')} onClick={() => runShortcut('help')}>
           <Icon name="help" />
           <span className="nav-label">{t('nav.shortcuts')}</span>
         </button>

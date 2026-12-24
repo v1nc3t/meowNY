@@ -878,7 +878,7 @@ ul.card-list.rec-table .cell-mark {
 }
 
 /* The buttons of an open row on the desktop are as wide as their words (on the phone they share the row). */
-.rec-table .row-panel-actions:not(.is-icons) > :is(.ui-btn, a) {
+.rec-table .row-panel-actions > :is(.ui-btn, a) {
   flex: 0 0 auto;
 }
 

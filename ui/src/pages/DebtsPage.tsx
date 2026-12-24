@@ -60,7 +60,7 @@ export default function DebtsPage() {
         onChange={choose}
         tabs={[
           { id: 'friends', label: t('debts.tabFriends') },
-          { id: 'debts', label: t('debts.tabDebts') },
+          { id: 'debts', label: t('dashboard.w.loans.name') },
         ]}
       />
     )
@@ -310,6 +310,7 @@ function DebtsView({ settings, now, tabs }: { settings: MoneySettings; now: Toda
   const standing = friend ? balanceView(friend.balance) : null
   const header = {
     title: friendPage && friend ? friend.name : t('debts.title'),
+    help: friendPage ? undefined : <p>{t('debts.help')}</p>,
     back: friendPage ? '/app/debts' : undefined,
     aside:
       friendPage && standing ? (
@@ -431,6 +432,7 @@ function DebtsView({ settings, now, tabs }: { settings: MoneySettings; now: Toda
       ) : null}
       {deleting ? (
         <ConfirmModal
+          action={t('debts.archive')}
           title={t('rec.confirmTitle', { action: t('debts.archive'), name: deleting.name })}
           pending={pending}
           onConfirm={() => void onDelete(deleting)}

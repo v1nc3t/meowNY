@@ -24,7 +24,7 @@ export type HeaderAction = { label: string; icon?: string; onClick: () => void; 
  * The top of every page: its title, at most two buttons (the main action filled, one more plain), and a "more" menu for the rest. Rule 5
  * of docs/ui-design.md. Draw it first in the page's `<section className="tx-page">`: the page's own `.tx-pane` is what scrolls under it.
  *
- * On a phone it starts with the logo as the button that opens the menu of pages (`PhoneMenu`), and it stays at the top, on the page's
+ * On a phone it starts with three lines and the logo as the button that opens the menu of pages (`PhoneMenu`), and it stays at the top, on the page's
  * background, with a hairline under it once the page has scrolled. On the desktop the title is at the left and the buttons at the right.
  */
 export default function PageHeader({
@@ -73,6 +73,11 @@ export default function PageHeader({
     return () => page.removeEventListener('scroll', onScroll, true)
   }, [phone, pathname])
 
+  // the name of the tab in a browser, and of the page for a screen reader
+  useEffect(() => {
+    document.title = `${title} · meowNY`
+  }, [title])
+
   const actions = given.filter((action) => !!action)
   const more = moreGiven.filter((item) => !!item)
   const main = actions.find((action) => action.primary) ?? actions[0]
@@ -107,6 +112,7 @@ export default function PageHeader({
             aria-controls={menu.isOpen ? menu.id : undefined}
             onClick={menu.open}
           >
+            <Icon name="menu" className="menu-icon" />
             <Logo size={32} />
           </button>
         ) : null}

@@ -16,7 +16,7 @@
      row of a table are --control-sm, so a row stays low; on the phone every control is --control-phone, still an easy tap. */
   --control: 1.625rem;
   --control-sm: 1.4375rem;
-  --control-phone: 2.5rem;
+  --control-phone: 2.75rem;
 
   /* The spacing scale: every gap, padding and margin of the pages is one of these (never a length of its own), so the rhythm is the same on every page.
      The roles: --page-gap between the parts of a page that follow each other (the header, the tabs, the filter line, the list); --group-gap between
@@ -129,7 +129,7 @@
   /* Everything is in rem, so this one value scales spacing, text and controls with the window.
      It starts from the browser's own font size, so the person's text-size setting still counts.
      --text-scale is the text size chosen in the settings (lib/textSize.ts).
-     0.875 of the browser's size on a phone (the least that keeps body text and tap targets comfortable), 0.92 at a 1280 wide window, 0.9375 from 1500. */
+     The phone has a size of its own (phone.css). 0.875 in a narrow window, 0.92 at a 1280 wide window, 0.9375 from 1500. */
   font-size: calc(clamp(0.875rem, 0.8rem + 0.15vw, 0.9375rem) * var(--text-scale, 1));
   /* Amounts line up in columns everywhere. */
   font-variant-numeric: tabular-nums;

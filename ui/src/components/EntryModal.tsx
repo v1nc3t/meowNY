@@ -117,12 +117,13 @@ export default function EntryModal({
       setPending(false)
     }
     if (choice.shown) rememberAccount(choice.value)
+    if (notAttached.length === 0) say(t('settings.saved'), 'success')
     onSaved(notAttached)
   }
 
   return (
     <>
-      <Modal title={entry ? t('debts.entryEditTitle') : t('debts.entryAddTitle')} pending={pending} onClose={onClose}>
+      <Modal title={entry ? t('debts.entryEditTitle') : kind === 'LENT' ? t('debts.lent') : kind === 'BORROWED' ? t('debts.borrowed') : t('debts.entryAddTitle')} pending={pending} onClose={onClose}>
         <form id={modalFormId} onSubmit={(event) => void onSubmit(event)}>
           <Dropdown
             label={t('debts.friend')}

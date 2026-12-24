@@ -87,6 +87,6 @@ export function reportLabels(period: string): ReportLabels {
     kindCredit: capital(t('accounts.kind.CREDIT')),
     kindLoan: capital(t('accounts.kind.LOAN')),
     kindMortgage: capital(t('accounts.kind.MORTGAGE')),
-    debts: capital(t('debts.tabDebts')),
+    debts: capital(t('debts.title')),
   }
 }

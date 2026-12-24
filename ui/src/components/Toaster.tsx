@@ -37,8 +37,19 @@ export default function Toaster() {
   )
 }
 
+/** When each toast was first drawn. A dialog that opens or closes draws the toasts anew in another place, and their time must not start over. */
+const drawnAt = new Map<string, number>()
+
+function ageOf(key: string): number {
+  const now = Date.now()
+  const first = drawnAt.get(key) ?? now
+  drawnAt.set(key, first)
+  return (now - first) / 1000
+}
+
 function Toast({ item, closeLabel }: { item: ToastItem; closeLabel: string }) {
   const [leaving, setLeaving] = useState(false)
+  const [age] = useState(() => ageOf(`${item.id}:${item.round}`))
 
   // The bar ending is the end of the toast; hovering pauses the bar (in the style), so the time stands still too.
   function onBarEnd() {
@@ -67,7 +78,7 @@ function Toast({ item, closeLabel }: { item: ToastItem; closeLabel: string }) {
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
       </Button>
-      <span className="toast-bar" style={{ '--toast-seconds': `${item.seconds}s` } as CSSProperties}>
+      <span className="toast-bar" style={{ '--toast-seconds': `${item.seconds}s`, '--toast-age': `-${age}s` } as CSSProperties}>
         <span className="toast-bar-fill" onAnimationEnd={onBarEnd} />
       </span>
     </div>

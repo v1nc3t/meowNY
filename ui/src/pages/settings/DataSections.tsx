@@ -150,7 +150,7 @@ export function BackupSection({ settings, say }: { settings: Settings; say: Say 
   return (
     <div className="settings-stack">
       {/* The three forms ask for the same passphrase, so each says which one it is. */}
-      <Subtitle>{t('settings.backupManual')}</Subtitle>
+      <Subtitle help={<p>{t('settings.backupHelp')}</p>}>{t('settings.backupManual')}</Subtitle>
       <form className="settings-form" onSubmit={onBackup}>
         <Rows>
           <Field>

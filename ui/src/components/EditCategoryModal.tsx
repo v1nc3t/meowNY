@@ -68,6 +68,7 @@ export default function EditCategoryModal({
     } finally {
       setPending(false)
     }
+    say(t('settings.saved'), 'success')
     onSaved()
   }
 

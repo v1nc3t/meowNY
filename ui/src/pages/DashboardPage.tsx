@@ -110,6 +110,7 @@ function DashboardView({ settings, now }: { settings: MoneySettings; now: Today 
       ) : null}
       {asking ? (
         <ConfirmModal
+          action={t('common.continue')}
           title={t('dashboard.resetTitle')}
           text={t('dashboard.resetText')}
           onClose={() => setAsking(false)}

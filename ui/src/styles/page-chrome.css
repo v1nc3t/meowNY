@@ -358,10 +358,10 @@ html.is-phone .tx-actions .pick {
   min-width: 0;
 }
 
-/* The logo is the button that opens the phone's menu (a phone only). */
+/* The three lines and the logo are the button that opens the phone's menu (a phone only). */
 .page-header-menu {
   flex: none;
-  width: var(--control-phone);
+  gap: var(--space-1);
   min-width: var(--control-phone);
   height: var(--control-phone);
   margin-left: -0.25rem;

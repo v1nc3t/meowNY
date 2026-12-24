@@ -3,11 +3,13 @@ import { useT } from '../i18n/context'
 import Modal, { modalFormId } from './Modal'
 
 /**
- * "Are you sure?" with two answers, for something that is hard to take back. The title is what is about to be lost (the name of it). The
+ * "Are you sure?" with two answers, for something that is hard to take back; the button names what it does. The title is what is about to be lost (the name of it). The
  * focus starts on the question and on neither answer, so Enter does not confirm by accident and no answer is outlined.
  */
 export default function ConfirmModal({
   title,
+  action,
+  forever = false,
   text,
   pending = false,
   danger = true,
@@ -17,6 +19,10 @@ export default function ConfirmModal({
   onClose,
 }: {
   title: string
+  /** The word on the button that does it ("delete"). */
+  action: string
+  /** It cannot be undone: the dialog says so in place of the question. */
+  forever?: boolean
   /** What will happen, in a sentence or two over the question. */
   text?: ReactNode
   pending?: boolean
@@ -35,11 +41,11 @@ export default function ConfirmModal({
     if (!pending) onConfirm()
   }
   return (
-    <Modal title={title} pending={pending} danger={danger} formId={formId} doneLabel={t('common.yes')} cancelLabel={t('common.no')} onClose={onClose}>
+    <Modal title={title} pending={pending} danger={danger} formId={formId} doneLabel={action} onClose={onClose}>
       <form id={formId} onSubmit={onSubmit}>
         {text ? <p className="hint">{text}</p> : null}
         <p className="confirm-text" tabIndex={-1} data-autofocus>
-          {t('common.areYouSure')}
+          {t(forever ? 'common.cannotUndo' : 'common.areYouSure')}
         </p>
         {extra}
       </form>

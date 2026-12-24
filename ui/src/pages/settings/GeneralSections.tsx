@@ -36,19 +36,29 @@ export function RegionSection({
   say: Say
 }) {
   const { t, setLanguage } = useI18n()
-  const [chosenLanguage, setChosenLanguage] = useState(settings.language)
   const [locale, setLocale] = useState(settings.locale)
   const [timezone, setTimezone] = useState(settings.timezone)
   const example = formatExamples(locale, settings.currency)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const next = { currency: settings.currency, locale, timezone, language: chosenLanguage }
+    const next = { currency: settings.currency, locale, timezone, language: settings.language }
     try {
       await vault.saveSettings(next)
       onSaved(next)
-      setLanguage(chosenLanguage)
       say(t('settings.saved'), 'success')
+    } catch (error) {
+      say(errorText(error), 'error')
+    }
+  }
+
+  // The language applies at once, as the theme does; the other choices wait for "save".
+  async function onLanguage(language: Settings['language']) {
+    const next = { ...settings, language }
+    try {
+      await vault.saveSettings(next)
+      onSaved(next)
+      setLanguage(language)
     } catch (error) {
       say(errorText(error), 'error')
     }
@@ -58,7 +68,7 @@ export function RegionSection({
     <form className="settings-form" onSubmit={onSubmit}>
       <Rows>
         <Field>
-          <Dropdown label={t('settings.language')} value={chosenLanguage} options={languageOptions} onChange={setChosenLanguage} />
+          <Dropdown label={t('settings.language')} value={settings.language} options={languageOptions} onChange={(language) => void onLanguage(language)} />
         </Field>
         <Row label={t('settings.format')}>
           <Dropdown compact label={t('settings.format')} value={locale} options={localeOptions(locale)} onChange={setLocale} />

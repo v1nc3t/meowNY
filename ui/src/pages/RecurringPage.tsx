@@ -217,7 +217,7 @@ function RecurringView({ settings, now }: { settings: MoneySettings; now: Today 
     if (!confirming) return
     const { kind, item } = confirming
     setPending(true)
-    await run(() => CONFIRMED[kind](item))
+    if (await run(() => CONFIRMED[kind](item))) say(t(kind === 'delete' ? 'common.deleted' : 'settings.saved'), 'success')
     setPending(false)
     setConfirming(null)
   }
@@ -309,6 +309,7 @@ function RecurringView({ settings, now }: { settings: MoneySettings; now: Today 
       setPending(false)
     }
     if (notAttached.length > 0) say(t('docs.attachFailed', { names: notAttached.join(', ') }), 'warning')
+    else say(t('settings.saved'), 'success')
     rememberAccount(accountId)
     closeModals()
     setReload((value) => value + 1)
@@ -581,6 +582,7 @@ function RecurringView({ settings, now }: { settings: MoneySettings; now: Today 
         title={t('rec.title')}
         actions={[{ label: t('rec.add'), icon: 'add', primary: true, shortcut: 'new', onClick: () => openAdd() }]}
         aside={aside}
+        help={<p>{t('rec.help')}</p>}
       />
       {adding || editing ? (
         <RecurringModal
@@ -602,6 +604,8 @@ function RecurringView({ settings, now }: { settings: MoneySettings; now: Today 
       ) : null}
       {confirming ? (
         <ConfirmModal
+          action={t(CONFIRM_TITLE[confirming.kind])}
+          forever={confirming.kind === 'delete'}
           title={t('rec.confirmTitle', { action: t(CONFIRM_TITLE[confirming.kind]), name: confirming.item.name })}
           pending={pending}
           danger={confirming.kind === 'end' || confirming.kind === 'delete'}
@@ -611,6 +615,7 @@ function RecurringView({ settings, now }: { settings: MoneySettings; now: Today 
       ) : null}
       {skipping ? (
         <ConfirmModal
+          action={t('rec.skip')}
           title={t('rec.skipPayment', { name: skipping.name, date: formatDate(skipping.dueDate, settings.locale) })}
           pending={pending}
           danger={false}
@@ -793,7 +798,7 @@ function RecurringModal({
             <DateField name="startDate" label={t('rec.startDate')} defaultValue={item?.startDate ?? todayDate} today={todayDate} />
             <CountField label={t('rec.every')} defaultValue={item?.intervalCount ?? 1} />
             <Dropdown
-              label={t('rec.every')}
+              label={t('tx.period')}
               name="intervalUnit"
               value={unit}
               options={INTERVAL_UNITS.map((value) => ({ value, label: t(`rec.unit.${value}`) }))}

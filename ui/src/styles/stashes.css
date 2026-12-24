@@ -188,7 +188,7 @@ ul.card-list.stash-list.can-reorder > li.stash-total > .cell-name {
   line-height: 1;
 }
 
-/* With less room a column goes, never a line is added. In this order: the date, the account, where it stands, the target, the bar. The name and what is
+/* With less room a column goes, never a line is added. In this order: the date, the account, the target, where it stands ("overdue" is worth more than the target), the bar. The name and what is
    saved stay at every width. Each width is what the columns of its row add up to (the row's padding and gaps too: with a character of 0.6em, 71 for
    all eight) and a little more, so no row is wider than its list at any width, and the units are the list's own, so they follow the text size. Without the
    account column the list starts one step in: it loses the date at 61.7em, where the one with an account has lost its account already. */
@@ -224,20 +224,20 @@ ul.card-list.stash-list.can-reorder > li.stash-total > .cell-name {
 
 @container (max-width: 55.3em) {
   ul.card-list.stash-list > :is(li.card-item, li.list-head) {
-    --cols: minmax(19ch, 3fr) 11ch var(--meter) 10ch var(--act);
+    --cols: minmax(19ch, 3fr) 11ch var(--meter) minmax(15ch, 1fr) var(--act);
   }
 
-  ul.card-list.stash-list :is(.stash-status, .head-status) {
+  ul.card-list.stash-list :is(.stash-goal, .head-target) {
     display: none;
   }
 }
 
-@container (max-width: 45.5em) {
+@container (max-width: 48.6em) {
   ul.card-list.stash-list > :is(li.card-item, li.list-head) {
     --cols: minmax(19ch, 3fr) 11ch var(--meter) var(--act);
   }
 
-  ul.card-list.stash-list :is(.stash-goal, .head-target) {
+  ul.card-list.stash-list :is(.stash-status, .head-status) {
     display: none;
   }
 }

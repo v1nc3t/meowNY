@@ -239,29 +239,28 @@ export function NameMark({ children, mark }: { children: ReactNode; mark?: React
 export type PanelAction = { label: string; icon: string; onClick?: () => void; to?: string; danger?: boolean }
 
 /**
- * The buttons of an open phone row, in one row, under its facts: an icon with a short word each; with more than three, only the icons (each
- * keeps its label for screen readers). Every action the row has is here, so nothing is out of reach on a phone. A `false` or `null` in the
+ * The buttons of an open phone row, under its facts: an icon with a short word each, on as many lines as they need. Every action the row has is here, so nothing is out of reach on a phone. A `false` or `null` in the
  * list is left out (`canEdit && { … }`).
  */
 export function PanelActions({ actions: given }: { actions: (PanelAction | false | null | undefined)[] }) {
   const actions = given.filter((action) => !!action)
-  const words = actions.length <= 3
   return (
-    <div className={cn('row-panel-actions', !words && 'is-icons')}>
+    <div className="row-panel-actions">
       {actions.map((action) => {
         const content = (
           <>
             <Icon name={action.icon} className="btn-icon" />
-            {words ? action.label : null}
+            {action.label}
           </>
         )
-        const className = cn(action.to ? buttonClass('outline', words ? 'default' : 'icon') : undefined, action.danger && 'row-danger')
+        // not through `cn`, which takes the button's border for a colour and drops it
+        const className = action.danger ? `${buttonClass('outline')} row-danger` : buttonClass('outline')
         return action.to ? (
-          <Link key={action.label} to={action.to} className={className} aria-label={words ? undefined : action.label}>
+          <Link key={action.label} to={action.to} className={className}>
             {content}
           </Link>
         ) : (
-          <Button key={action.label} variant="outline" size={words ? 'default' : 'icon'} className={cn(action.danger && 'row-danger')} aria-label={words ? undefined : action.label} onClick={action.onClick}>
+          <Button key={action.label} variant="outline" className={cn(action.danger && 'row-danger')} onClick={action.onClick}>
             {content}
           </Button>
         )

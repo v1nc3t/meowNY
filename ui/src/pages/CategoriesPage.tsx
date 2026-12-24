@@ -176,7 +176,8 @@ function CategoriesView({ settings, thisMonth }: { settings: MoneySettings; this
   return (
     <section className="tx-page budget-page">
       <PageHeader
-        title={t('categories.title')}
+        title={t('nav.budgets')}
+        help={<p>{t('budgets.help')}</p>}
         // The phone has the round add button for this.
         actions={[!phone && { label: t('categories.add'), icon: 'add', primary: true, shortcut: 'new', onClick: () => budgets.add(addSide) }]}
         // On a phone the grips to reorder the categories are behind a switch.
@@ -188,7 +189,7 @@ function CategoriesView({ settings, thisMonth }: { settings: MoneySettings; this
       {phone ? (
         <>
           <SectionTabs
-            label={t('categories.title')}
+            label={t('nav.budgets')}
             value={tab}
             onChange={setTab}
             tabs={tabs.map((name) => ({ id: name, label: t(name === 'EXPENSE' ? 'budgets.expenses' : name === 'INCOME' ? 'budgets.income' : 'budgets.history') }))}

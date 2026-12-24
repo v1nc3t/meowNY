@@ -90,6 +90,7 @@ export default function AccountModal({
       return
     }
     setState((current) => dialogNext(current, 'ok'))
+    say(t('settings.saved'), 'success')
     onSaved(saved)
   }
 

@@ -72,7 +72,7 @@ export default function PhoneSyncBlock({ locale, timezone }: { locale: string; t
         <Table
           tidy
           className="device-table"
-          heads={[t('common.name'), { label: t('sync.colPaired'), className: 'head-paired' }, t('sync.colSynced'), { label: t('sync.colWaiting'), className: 'is-end head-waiting' }, '']}
+          heads={[t('common.name'), { label: t('sync.colPaired'), className: 'head-paired' }, t('sync.colSynced'), { label: t('sync.colWaiting'), className: 'head-waiting' }, '']}
         >
           {devices.map((device) => (
             <Row

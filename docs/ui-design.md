@@ -7,7 +7,7 @@ Status: built on branch `feat/tidy-ui`. Where the build differs from the first p
 - Each list is a set of columns that line up. A row shows the two or three facts you scan for. The rest is one tap away.
 - No loose sentences. An explanation goes behind a "?" button. Values are never joined by dots.
 - A page starts with a quiet top: a title, at most two buttons and a "⋯" menu for the rest.
-- On the phone, the logo opens a menu with every page. One round add button holds the page's main action.
+- On the phone, three lines and the logo open a menu with every page. One round add button holds the page's main action.
 - A name cut with "…" shows all of it in a small box when you rest the pointer on it. On the phone, press and hold it.
 - The same components and spacing on every page.
 
@@ -34,7 +34,9 @@ character stays: the pixel logo and titles, the mono font, the green accent, lig
    left and cut with an ellipsis, never wrapped (rule 9 shows the whole text). Rows have one height in a list. A narrower list has fewer columns, not rows of two
    lines: each list's styles say which column goes first (the least needed), and the name and the amount stay at every width.
 3. **No loose sentences.** No paragraph that explains a page or a field. An explanation that is worth keeping goes behind a help
-   button (`HelpButton`: a small "?" icon button that opens a popover with the text). Fields keep their label and show a line under
+   button (`HelpButton`: a small "?" icon button that opens a popover with the text). The pages whose name does
+   not say enough (stashes, budgets, accounts, recurring, debts) have one beside the title. What a step cannot do without (which code to scan) is said on the page.
+   Fields keep their label and show a line under
    them only for an error. Empty states keep their one short line and their button.
 4. **Details one tap away.** What is not in the row's columns is in its details: on the desktop the panel under the row (the chevron
    of `Row`, as now) or the page of the thing (an account's page, a stash's page); on the phone the panel the row opens (`TapRow`).
@@ -47,8 +49,8 @@ character stays: the pixel logo and titles, the mono font, the green accent, lig
      either: where the round add button is shown, it is the first line of that button's menu (section 4);
    - filters and search stay where the list needs them, in one line: a search field and a filter button that opens the filters;
    - the month or year a page shows is one compact control in the header (`PeriodNav`).
-6. **Fewer words on buttons.** A button whose icon says it all is an icon button with an `aria-label` (edit, delete, archive, restore,
-   mark as paid). Buttons with words have one or two words.
+6. **Fewer words on buttons.** On the desktop, where resting the pointer names it, a button whose icon says it all is an icon button with
+   an `aria-label` and a `title` (edit, delete, archive, restore, mark as paid). A phone has no pointer: the buttons of an open row have words. Buttons with words have one or two words.
 7. **Dialogs too.** Dialogs follow rules 3 and 6: no explaining paragraphs (a `HelpButton` beside the title when needed), one short line
    of warning at most where something cannot be taken back.
 8. **Same on every page.** The same components and the same spacing everywhere; nothing page-local that looks like them.
@@ -63,18 +65,22 @@ character stays: the pixel logo and titles, the mono font, the green accent, lig
 ## 4. The phone shell
 
 - **No bar at the bottom and no bar of icons at the top.** `PhoneTabs` and the icon row of the phone header are gone.
-- **The logo is the menu button.** Each page's `PageHeader` starts, on a phone, with the logo as a button (`aria-label` "menu",
+- **Three lines and the logo are the menu button.** First-time users did not try the logo alone. Each page's `PageHeader` starts, on a phone, with the two as one button (`aria-label` "menu",
   `aria-expanded`, `aria-controls` the drawer) at the left of the title. The header row is sticky at the top of the page, on the page's
   background, with a hairline under it once the page has scrolled.
 - **The drawer.** The logo opens a panel that slides in from the left over the page (`min(80vw, 300px)` wide, full height, a dim
   backdrop): the logo and the word "meowny" at its top, then every page with its icon in the desktop sidebar's order (dashboard,
-  transactions, accounts, stashes, categories, recurring, debts, documents, sync, settings — export is not on a phone), the current one
+  transactions, accounts, stashes, budgets, recurring, debts, documents, sync, settings — export is not on a phone), the current one
   marked as in the desktop sidebar, and lock at the bottom. It is a modal `<dialog>`: the focus stays inside, Escape, a tap on the
   backdrop, a swipe to the left, or choosing a page closes it, and the focus goes back to the logo. It slides in about 110 ms and does not
   move with `prefers-reduced-motion`.
 - **Swipes.** A swipe to the right that starts at the left edge of the screen (the first 24 px) opens the drawer (`AppLayout`,
   `opensMenu` in `lib/swipe.ts`), and a swipe to the left inside it closes it (`PhoneMenu`, `closesMenu`). The swipe from page to page
   (it followed the bottom tabs) is gone; the pages' own swipes (the budget tabs) stay.
+- **Back closes what is on top.** The phone's Back closes the open menu or dialog and leaves the page as it is (`useBackCloses`,
+  `lib/backStack.ts`). A link that leaves an open menu uses `replace`, so that Back from the new page goes to the one before.
+- **Sizes.** The phone's root size is the browser's own (16px) from a 390px wide screen and a little less on a narrower one, so that amounts fit;
+  controls are 44px tall (`--control-phone`), 40px at 360.
 - **One add button.** The round add button (`QuickAdd`) is on every page but settings and sync. Its menu starts with the main action
   of the page shown (add account, new stash, add recurring transaction, lend, add file…), which `PageHeader` hands over
   (`hooks/quickAdd.ts`), then add transaction, add category, add friend and scan a bill; a page whose main action is one of those lines
@@ -90,7 +96,7 @@ character stays: the pixel logo and titles, the mono font, the green accent, lig
   instead. A list whose fact is how far something is (stashes, budget categories) has a thin bar there. A row with nothing to open
   is plain, with no chevron (its one button, if it has one, is `action`).
 - **The open row** shows `Facts` (label at the left in grey, value at the right) and then its buttons (`PanelActions`), as icons with
-  words in one row, or a row of icon buttons (each with its label for screen readers) when there are more than three.
+  words, on as many lines as they need.
 - Lists on the phone are flat (`ListGroup`): no box around each group, a hairline between rows, the group's name as a small heading
   with its total at the right of the heading line. A list by day (`DayGroups`) has the day as the heading.
 
@@ -119,6 +125,12 @@ character stays: the pixel logo and titles, the mono font, the green accent, lig
 - Icons are the pixel icons of `NavIcon.tsx`. Do not add an icon library (`components.json` names one only because the CLI
   needs a value).
 - Sizes in rem/em only; px only in `--hairline` and `--hairline-2`.
+
+## 6b. Feedback
+
+- Every save and delete is answered by a short toast; a new transaction's says its day, as it may be in a month that is not shown.
+- A question before something is lost has the action's own word on its button ("delete", never "yes"), and says when it cannot be undone.
+- A search that finds nothing in the dates shown offers to look in all of them.
 
 ## 7. Not in this work
 

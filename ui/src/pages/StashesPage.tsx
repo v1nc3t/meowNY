@@ -204,6 +204,7 @@ function StashesView({ settings, now }: { settings: MoneySettings; now: Today })
     <>
       {dialog?.kind === 'archive' ? (
         <ConfirmModal
+          action={t('stashes.archive')}
           title={t('rec.confirmTitle', { action: t('stashes.archive'), name: dialog.stash.name })}
           text={t('stashes.archiveText')}
           danger={false}
@@ -214,6 +215,8 @@ function StashesView({ settings, now }: { settings: MoneySettings; now: Today })
       ) : null}
       {dialog?.kind === 'delete' ? (
         <ConfirmModal
+          action={t('common.delete')}
+          forever
           title={t('rec.confirmTitle', { action: t('common.delete'), name: dialog.stash.name })}
           text={t('stashes.deleteText', {
             account: dialog.stash.account,
@@ -233,6 +236,7 @@ function StashesView({ settings, now }: { settings: MoneySettings; now: Today })
 
   /** The top of the list: a new stash, a switch for the archived ones, and what the stashes hold together. */
   const listHeader = () => ({
+    help: <p>{t('stashes.emptyText')}</p>,
     actions: [{ label: t('stashes.add'), icon: 'add', primary: true, shortcut: 'new' as const, onClick: () => setDialog({ kind: 'new' }) }],
     more: [
       archivedCount > 0 && {

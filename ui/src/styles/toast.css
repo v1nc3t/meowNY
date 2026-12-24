@@ -97,7 +97,7 @@
   inset: 0;
   background: var(--toast-color);
   transform-origin: left;
-  animation: toast-bar var(--toast-seconds, 6s) linear forwards;
+  animation: toast-bar var(--toast-seconds, 6s) linear var(--toast-age, 0s) forwards;
 }
 
 .toast:hover .toast-bar-fill,
@@ -164,7 +164,7 @@ html.is-phone .toast-close {
   }
 
   .toast-bar-fill {
-    animation: toast-bar var(--toast-seconds, 6s) linear forwards !important;
+    animation: toast-bar var(--toast-seconds, 6s) linear var(--toast-age, 0s) forwards !important;
   }
 
   .toast:hover .toast-bar-fill,
