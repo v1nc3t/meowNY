@@ -25,7 +25,9 @@ function local(name: string): string {
   return colon < 0 ? name : name.slice(colon + 1)
 }
 
-const ATTRIBUTE = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+// A name starts after a space only: tried from every letter of a long name that has no value, the search would take minutes. (Written
+// without a lookbehind, which older web views do not know.)
+const ATTRIBUTE = /\s([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
 
 function attributes(text: string): Record<string, string> {
   const attrs: Record<string, string> = {}

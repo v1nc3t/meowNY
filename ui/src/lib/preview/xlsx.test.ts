@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { MAX_TEXT_CHARS } from './clean.ts'
 import { PreviewError } from './errors.ts'
 import { excelDate, MAX_COLUMNS, MAX_ROWS, readXlsx } from './xlsx.ts'
 import { makeZip, type FixtureEntry } from './zipFixture.ts'
@@ -79,4 +80,12 @@ test('text in a cell is cleaned like all the other text of a file', async () => 
   const { sheets } = await readXlsx(await workbook([{ name: 'S‮', xml: '<row r="1"><c r="A1" t="inlineStr"><is><t>a‮b​c</t></is></c></row>' }]))
   assert.equal(sheets[0]?.name, 'S')
   assert.deepEqual(sheets[0]?.rows, [['abc']])
+})
+
+test('one long text that stands in every cell is drawn only up to the limit', async () => {
+  const rows = '<row>' + '<c t="s"><v>0</v></c>'.repeat(MAX_COLUMNS) + '</row>'
+  const strings = { name: 'xl/sharedStrings.xml', data: `<sst><si><t>${'A'.repeat(100_000)}</t></si></sst>`, deflate: true }
+  const sheet = (await readXlsx(await workbook([{ name: 'S', xml: rows.repeat(MAX_ROWS) }], [strings]))).sheets[0]!
+  assert.equal(sheet.rows.flat().join('').length, MAX_TEXT_CHARS)
+  assert.equal(sheet.cut, true)
 })

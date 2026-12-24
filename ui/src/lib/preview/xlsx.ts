@@ -1,4 +1,4 @@
-import { clean } from './clean'
+import { clean, MAX_TEXT_CHARS } from './clean'
 import { PreviewError } from './errors'
 import { child, children, parseXml, textOf, type XmlNode } from './xml'
 import { openZip, type Zip } from './zip'
@@ -91,6 +91,8 @@ function sheetRows(sheet: XmlNode, shared: string[], dates: boolean[], date1904:
   const rows: string[][] = []
   let cut = false
   let nextRow = 0
+  // one long shared text can stand in every cell, so what a sheet draws is counted, not only its cells
+  let left = MAX_TEXT_CHARS
   for (const row of children(data ?? sheet, 'row')) {
     const number = row.attrs.r !== undefined && /^[0-9]+$/.test(row.attrs.r) ? Number(row.attrs.r) - 1 : nextRow
     nextRow = number + 1
@@ -109,7 +111,10 @@ function sheetRows(sheet: XmlNode, shared: string[], dates: boolean[], date1904:
         continue
       }
       while (cells.length < column) cells.push('')
-      cells[column] = cellText(cell, shared, dates, date1904)
+      const text = cellText(cell, shared, dates, date1904)
+      if (text.length > left) cut = true
+      cells[column] = text.slice(0, left)
+      left -= cells[column].length
     }
     while (rows.length < number) rows.push([])
     rows[number] = cells

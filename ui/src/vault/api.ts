@@ -1,10 +1,13 @@
+import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { z } from 'zod'
 import { call, errorText, hasBackend, inDesktopApp, ApiError, type ErrorCode } from '../api/invoke'
 import { isServed, onServedLock } from '../api/served'
 import { forgetLayouts } from '../lib/dashboardStorage'
 import { forgetGuide } from '../lib/gettingStarted'
+import { saveScheduledIds, scheduledIds } from '../lib/reminders'
 import { forgetChoices } from '../lib/sticky'
+import { forgetDataTraces, forgetPersonTraces } from '../lib/traces'
 import type { Settings } from './rules'
 
 export { errorText, hasBackend, inDesktopApp, ApiError as VaultError }
@@ -59,7 +62,21 @@ const fresh = <T>(answer: T) => {
   forgetChoices()
   forgetLayouts()
   forgetGuide()
+  forgetDataTraces()
   return answer
+}
+
+/** All data was erased: the names the person gave go, and so do the reminders the phone handed to the system. */
+async function erased(): Promise<void> {
+  forgetPersonTraces()
+  const ids = scheduledIds()
+  if (ids.length === 0) return
+  try {
+    await invoke('plugin:notification|cancel', { notifications: ids })
+    saveScheduledIds([])
+  } catch {
+    // The ids are kept: they are cancelled when reminders are scheduled again.
+  }
 }
 
 export const vault = {
@@ -114,7 +131,7 @@ export const vault = {
   setNotifyDue: (on: boolean) => done(call('set_notify_due', Nothing, { on })),
   showDueNotification: (title: string, body: string) => done(call('show_due_notification', Nothing, { title, body })),
   dataLocation: () => call('data_location', z.string()),
-  wipe: (confirmation: string) => done(call('wipe_all_data', Nothing, { confirmation }).then(fresh)),
+  wipe: (confirmation: string) => done(call('wipe_all_data', Nothing, { confirmation }).then(fresh).then(erased)),
   /** The desktop app says when it locks; a served page hears it from an answer, or asks now and then. */
   onLocked: (handler: () => void) =>
     isServed() ? Promise.resolve(onServedLock(handler, () => call('vault_status', Status))) : listen('vault-locked', handler),

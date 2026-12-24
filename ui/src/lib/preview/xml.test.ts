@@ -33,3 +33,9 @@ test('what is not one well-formed tree is not read', () => {
 test('a file with too many elements or too deep is refused', () => {
   assert.throws(() => parseXml('<a>'.repeat(200) + '</a>'.repeat(200)), (failure) => failure instanceof PreviewError && failure.reason === 'tooBig')
 })
+
+test('a long name with no value does not hold the window up', () => {
+  const start = performance.now()
+  assert.deepEqual(parseXml(`<a b="1" ${'x'.repeat(1_000_000)}  c='2'/>`).attrs, { b: '1', c: '2' })
+  assert.ok(performance.now() - start < 2000)
+})
