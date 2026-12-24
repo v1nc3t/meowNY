@@ -149,6 +149,24 @@ const SECTIONS = [
         ],
       },
       { t: 'p', text: 'To keep every amount as it is, tick **only change the label, keep amounts** instead. **change** is off while an account in another currency exists.' },
+      { t: 'h3', id: 'update', text: 'Update meowNY' },
+      {
+        t: 'ol',
+        items: [
+          'Open **settings** › **about and updates**.',
+          'Press **update to the latest version**. If your computer asks for your password, type it.',
+          'Press **restart now**. On Windows the app closes and opens again by itself.',
+        ],
+      },
+      {
+        t: 'ul',
+        items: [
+          'The button runs the same installer as the install line, which checks the download against the release\'s checksums.',
+          'On the phone, the button opens the download page: get the file that ends in `.apk` and open it.',
+          'Update the computer and the phone together: they sync only when they understand each other.',
+          `A self-hosted meowNY is updated on its server ([self-hosting](${doc('self-host.md')})). The page shows the command.`,
+        ],
+      },
       { t: 'h3', id: 'data', text: 'Where your data lives' },
       {
         t: 'table',
@@ -1072,6 +1090,7 @@ const SECTIONS = [
         head: ['What', 'When'],
         rows: [
           ['Phone sync', 'When you start it. Straight to the paired phone on your home network, sealed with keys from the pairing. No relay or server'],
+          ['Updates', 'Only when you press the update button on a computer: the installer downloads the latest release from GitHub. Nothing about you or your data is sent'],
           ['Files: backups, exports, statements, copies of documents', 'Where you save them. Only backups are encrypted'],
           ['A bill code', 'When you show or copy it: one friend\'s part of one bill, not encrypted'],
           ['Notifications', 'Due items by name on the computer. Debt reminders by count only'],

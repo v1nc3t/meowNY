@@ -158,6 +158,8 @@
     "allow-update-stash-entry",
     "allow-delete-stash-entry",
     "allow-stashes-book-return",
+    "allow-update-app",
+    "allow-restart-app",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     {

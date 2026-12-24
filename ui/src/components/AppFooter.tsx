@@ -1,14 +1,16 @@
+import { Link, useInRouterContext } from 'react-router-dom'
 import { useT } from '../i18n/context'
 
 const REPO = 'https://github.com/v1nc3t/meowNY'
 const YEAR = new Date().getFullYear()
 
 // The person opens these in the browser; the app makes no request.
-const UPDATE_URL = `${REPO}/releases/latest`
+export const UPDATE_URL = `${REPO}/releases/latest`
 
-/** "check for updates", to follow a message that asks for an update. */
+/** "check for updates", to follow a message that asks for an update: the settings' update button, or the download page while the app is locked. */
 export function UpdateLink() {
   const t = useT()
+  if (useInRouterContext()) return <Link to="/app/settings?section=about">{t('settings.linkUpdate')}</Link>
   return (
     <a href={UPDATE_URL} target="_blank" rel="noreferrer">
       {t('settings.linkUpdate')}

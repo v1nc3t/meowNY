@@ -12,6 +12,7 @@
 # Every download is checked against the release's SHA256SUMS before it is used. To remove it all: uninstall.sh.
 #
 #   MEOWNY_VERSION=1.0.1   install that version instead of the latest
+#   MEOWNY_GUI=1           ask for the password in a window (pkexec) instead of the terminal: the update button of the app
 #   MEOWNY_APPIMAGE=1      use the AppImage even where apt is available (no sudo, nothing outside your home folder)
 set -eu
 
@@ -115,9 +116,10 @@ install_deb() {
   step 4 "Installing"
   sudo=
   if [ "$(id -u)" != 0 ]; then
-    has sudo || fail "installing the .deb needs root or sudo (or run with MEOWNY_APPIMAGE=1 to install in your home folder)"
     sudo=sudo
-    info "apt needs administrator rights, so sudo may ask for this computer's password."
+    [ -z "${MEOWNY_GUI:-}" ] || sudo=pkexec
+    has "$sudo" || fail "installing the .deb needs root or $sudo (or run with MEOWNY_APPIMAGE=1 to install in your home folder)"
+    info "apt needs administrator rights, so $sudo may ask for this computer's password."
     info "That password is only for apt: meowNY never sees it or uses it."
   fi
   # apt installs a new package and updates an installed one the same way, and pulls in the libraries it needs.

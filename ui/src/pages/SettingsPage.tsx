@@ -17,6 +17,7 @@ import { useToast } from '../hooks/toast'
 import { useProfile } from '../hooks/profile'
 import { syncApi } from '../api/sync'
 import { AppearanceSection, AppLockSection, FriendNameSection, NotificationsSection, RegionSection } from './settings/GeneralSections'
+import { AboutSection } from './settings/AboutSection'
 import { BackupSection, DataSection, RecoverySection } from './settings/DataSections'
 
 /** The sections of the page, in the order they are listed. The id is what `?section=` holds, so a link can open one. */
@@ -31,12 +32,13 @@ const SECTIONS = [
   { id: 'recovery', title: 'settings.recovery' },
   { id: 'backup', title: 'settings.backup' },
   { id: 'data', title: 'settings.data' },
+  { id: 'about', title: 'update.title' },
 ] as const
 
 type SectionId = (typeof SECTIONS)[number]['id']
 
 /** What a phone has: the rest (pairing, command line, recovery key, backups, deleting) lives on the desktop. */
-const ON_PHONE: readonly SectionId[] = ['region', 'appearance', 'lock', 'notifications', 'friend']
+const ON_PHONE: readonly SectionId[] = ['region', 'appearance', 'lock', 'notifications', 'friend', 'about']
 
 /** What a page served by `meowny-server` leaves out: it cannot find a phone on the home network, its command line API would listen
  * inside the server, and it has no desktop notifications. */
@@ -90,6 +92,7 @@ export default function SettingsPage() {
   function helpFor(id: SectionId): ReactNode {
     if (id === 'region') return phone ? <p>{t('settings.currencyOnDesktop')}</p> : currencyLocked ? <p>{t('settings.currencyLocked')}</p> : undefined
     if (id === 'notifications') return <p>{t(phone ? 'settings.reminderPhone' : 'settings.reminderDesktop')}</p>
+    if (id === 'about' && !isServed()) return <p>{t(phone ? 'update.helpPhone' : 'update.help')}</p>
     return undefined
   }
 
@@ -126,6 +129,8 @@ export default function SettingsPage() {
         return settings && <BackupSection settings={settings} say={say} />
       case 'data':
         return <DataSection say={say} />
+      case 'about':
+        return <AboutSection phone={phone} />
     }
   }
 

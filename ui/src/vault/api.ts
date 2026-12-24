@@ -130,6 +130,9 @@ export const vault = {
   notifyDue: () => call('get_notify_due', z.boolean()),
   setNotifyDue: (on: boolean) => done(call('set_notify_due', Nothing, { on })),
   showDueNotification: (title: string, body: string) => done(call('show_due_notification', Nothing, { title, body })),
+  /** Runs the app's installer. On Windows the app closes instead of answering, and opens again when it is done. */
+  updateApp: () => call('update_app', z.enum(['current', 'installed'])),
+  restartApp: () => done(call('restart_app', Nothing)),
   dataLocation: () => call('data_location', z.string()),
   wipe: (confirmation: string) => done(call('wipe_all_data', Nothing, { confirmation }).then(fresh).then(erased)),
   /** The desktop app says when it locks; a served page hears it from an answer, or asks now and then. */

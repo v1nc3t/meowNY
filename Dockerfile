@@ -25,6 +25,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY src-tauri src-tauri
+# the app holds its installer, for its update button
+COPY scripts scripts
 COPY selfhost selfhost
 # the app's build embeds the page it was built with
 COPY --from=page /src/ui/dist ui/dist

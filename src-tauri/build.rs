@@ -156,6 +156,8 @@ const COMMANDS: &[&str] = &[
     "update_stash_entry",
     "delete_stash_entry",
     "stashes_book_return",
+    "update_app",
+    "restart_app",
 ];
 
 fn main() {

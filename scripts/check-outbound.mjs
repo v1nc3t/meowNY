@@ -26,6 +26,8 @@ const RUST_RULES = [
   ['network-crate', /\b(reqwest|ureq|hyper|isahc|surf|attohttpc|tokio_tungstenite|tungstenite)\b/],
   ['std-net', /\b(TcpStream|UdpSocket)\b/],
   ['listener', /\b(TcpListener|tiny_http)\b/],
+  // the scripts that download a release
+  ['runs-installer', /include_str!\("[^"]*install\.(sh|ps1)"\)/],
 ]
 const NETWORK_CRATES = /^(reqwest|ureq|hyper|curl|isahc|surf|attohttpc|tauri-plugin-http|tauri-plugin-updater|tauri-plugin-websocket)\b/
 

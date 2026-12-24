@@ -28,6 +28,7 @@ pub mod stats;
 pub mod stashes;
 pub mod tokens;
 pub mod transactions;
+pub mod update;
 pub mod vault;
 #[cfg(test)]
 mod schema_tests;
@@ -318,6 +319,8 @@ pub fn invoke_handler<R: tauri::Runtime>() -> Box<dyn Fn(tauri::ipc::Invoke<R>) 
         commands::update_stash_entry,
         commands::delete_stash_entry,
         commands::stashes_book_return,
+        commands::update_app,
+        commands::restart_app,
     ])
 }
 

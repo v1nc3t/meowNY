@@ -37,6 +37,7 @@ url-literal src-tauri/src/sync/service.rs  # a test: a web address is not a meow
 
 # Links in the footer of the settings and the lock screens (source code, licence, releases, discussions, sponsor). The person
 # opens them in their own browser by clicking; the app makes no request to them.
+url-literal ui/src/pages/settings/AboutSection.tsx  # the install command shown as text when the update button fails; the page makes no request
 url-literal ui/src/components/AppFooter.tsx  # links the person opens in their browser from the footer; the app makes no request
 
 # The self-hosted server (`meowny-server`, docs/self-host.md): the same app, served to a browser by the person who hosts it. It only
@@ -46,3 +47,7 @@ listener selfhost/src/main.rs  # the server's listener, on the address in MEOWNY
 url-literal selfhost/src/main.rs  # compared with a request's Origin header, never fetched; and addresses in its test
 listener selfhost/src/files.rs  # answers those requests with the page's files and the downloads
 fetch ui/src/api/served.ts  # the served page's commands, uploads and downloads, to its own server only (same origin)
+
+# The update button (settings, about and updates; src-tauri/src/update.rs). The app itself makes no request. When the person presses the
+# button it runs the installer built into it (scripts/install.sh, install.ps1), and that script downloads the latest release from GitHub.
+runs-installer src-tauri/src/update.rs  # only when the person presses the update button

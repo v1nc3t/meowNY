@@ -53,7 +53,9 @@ curl -fsSL https://v1nc3t.github.io/meowNY/install.sh | sh
 irm https://v1nc3t.github.io/meowNY/install.ps1 | iex
 ```
 
-It only installs the app. The first time meowNY opens, it walks you through the setup and you choose your own passphrase.
+Later, update from inside the app: **settings** › **about and updates**. It runs the same installer.
+
+The line only installs the app. The first time meowNY opens, it walks you through the setup and you choose your own passphrase.
 
 To remove meowNY and **all of its data** (it asks you to type DELETE first; this cannot be undone):
 

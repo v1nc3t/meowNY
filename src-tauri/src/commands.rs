@@ -274,6 +274,8 @@ pub const COMMANDS: &[&str] = &[
     "update_stash_entry",
     "delete_stash_entry",
     "stashes_book_return",
+    "update_app",
+    "restart_app",
 ];
 
 #[tauri::command]
@@ -1576,6 +1578,54 @@ pub async fn export_debts_preview(vault: Shared<'_>, request: DebtsExport) -> Re
     let today = today_text(&vault)?;
     let (_, bytes) = debts_file(&vault, &request, &today)?;
     export::preview_file(&bytes)
+}
+
+/// Updates the app with its own installer (`update.rs`) and says how it ended; the page hears each step as `update-step`. On Windows
+/// the app ends here instead, and the installer opens the new one.
+#[tauri::command]
+pub async fn update_app<R: tauri::Runtime>(app: tauri::AppHandle<R>, vault: Shared<'_>) -> Result<crate::update::Updated, AppError> {
+    #[cfg(target_os = "linux")]
+    {
+        use tauri::Emitter;
+        let _ = vault;
+        // one at a time: a second press waits for the first, and then finds its result
+        static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        crate::update::update(|step| {
+            let _ = app.emit("update-step", step);
+        })
+        .ok_or(AppError::Internal)
+    }
+    #[cfg(windows)]
+    {
+        let this = std::env::current_exe().map_err(|_| AppError::Internal)?;
+        crate::update::update_after_exit(&this, vault.data_dir()).map_err(|_| AppError::Internal)?;
+        app.exit(0);
+        Ok(crate::update::Updated::Installed)
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
+    {
+        let _ = (app, vault);
+        Err(AppError::InvalidInput)
+    }
+}
+
+/// Ends the app and opens the one that `update_app` installed.
+#[tauri::command]
+pub fn restart_app<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Result<(), AppError> {
+    #[cfg(target_os = "linux")]
+    {
+        // where the app was started from: the file there is the new one now
+        let this = tauri::process::current_binary(&tauri::Manager::env(&app)).map_err(|_| AppError::Internal)?;
+        crate::update::open_after_exit(this).map_err(|_| AppError::Internal)?;
+        app.exit(0);
+        Ok(())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        Err(AppError::InvalidInput)
+    }
 }
 
 #[cfg(test)]

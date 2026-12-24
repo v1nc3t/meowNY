@@ -1120,3 +1120,12 @@ fieldset.conflict {
 .conflict-deleted {
   color: var(--muted-foreground);
 }
+
+/* A command to copy into a terminal: it can be selected in one press and breaks rather than push the page wide. */
+.settings-command {
+  display: block;
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--border);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

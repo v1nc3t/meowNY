@@ -1,4 +1,4 @@
-# Only what the image needs: package.json, package-lock.json, ui/ and src-tauri/. Build output and local files stay out.
+# Only what the image needs: package.json, package-lock.json, ui/, src-tauri/, selfhost/ and scripts/. Build output and local files stay out.
 **/node_modules
 **/target
 **/.tmp

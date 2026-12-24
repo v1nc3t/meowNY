@@ -52,7 +52,8 @@ const FILE_COMMANDS: &[&str] = &[
 ];
 
 /// What a server does not offer: the phone sync (it finds the phone on the home network), the command line API (it listens on
-/// the machine's loopback only), the system's file viewer, desktop notifications and files dropped on a window.
+/// the machine's loopback only), the system's file viewer, desktop notifications, files dropped on a window, and the update button
+/// (a server is updated where it runs).
 const NOT_SERVED: &[&str] = &[
     "open_document",
     "show_due_notification",
@@ -65,6 +66,8 @@ const NOT_SERVED: &[&str] = &[
     "sync_decide",
     "sync_start",
     "sync_scan",
+    "update_app",
+    "restart_app",
 ];
 
 /// One of the `MAX_SIGNING_IN` places, given back when dropped.
