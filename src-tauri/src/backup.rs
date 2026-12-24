@@ -119,6 +119,10 @@ const HEADER_LEN: usize = 8 + 2 + 4 + 12 + SALT_LEN + NONCE_LEN;
 const MAX_FILE_BYTES: u64 = 512 * 1024 * 1024;
 /// The rows of version 2 are held in memory while they are read, so they have a ceiling of their own.
 const MAX_SNAPSHOT_BYTES: u64 = 512 * 1024 * 1024;
+/// Read, a short row takes some ninety times the memory of its text, so the rows and their values are counted before they are read.
+/// A budget has some thousands of rows.
+const MAX_ROWS: usize = 1_000_000;
+const MAX_VALUES: usize = 10_000_000;
 const RECORD_SNAPSHOT: u8 = b'S';
 const RECORD_FILE: u8 = b'F';
 const RECORD_END: u8 = b'E';
@@ -391,7 +395,7 @@ fn document_rows(snapshot: &Snapshot) -> Result<Vec<(DocId, u64, [u8; 32])>, App
 pub fn write_stream<W: Write>(mut out: W, snapshot: &Snapshot, passphrase: &str, files: Option<&mut dyn FileSource>) -> Result<(W, Written), AppError> {
     check_passphrase(passphrase)?;
     let rows = Zeroizing::new(serde_json::to_vec(&snapshot.tables).map_err(|_| AppError::Internal)?);
-    if rows.len() as u64 > MAX_SNAPSHOT_BYTES {
+    if rows.len() as u64 > MAX_SNAPSHOT_BYTES || !within_counts(&rows) {
         return Err(AppError::TooLarge);
     }
     let documents = if files.is_some() { document_rows(snapshot)? } else { Vec::new() };
@@ -533,7 +537,28 @@ fn parse_header(head: &[u8]) -> Result<Head, AppError> {
     Ok(Head { format, schema_version, kdf, salt: head[26..26 + SALT_LEN].try_into().expect("a salt") })
 }
 
+/// Whether this JSON has at most `MAX_ROWS` objects and `MAX_VALUES` values, found without building any of them. What is inside a
+/// text does not count.
+fn within_counts(json: &[u8]) -> bool {
+    let (mut rows, mut values, mut in_text, mut escaped) = (0usize, 0usize, false, false);
+    for byte in json {
+        match byte {
+            _ if escaped => escaped = false,
+            b'\\' if in_text => escaped = true,
+            b'"' => in_text = !in_text,
+            _ if in_text => {}
+            b'{' => rows += 1,
+            b',' | b'[' => values += 1,
+            _ => {}
+        }
+    }
+    rows <= MAX_ROWS && values <= MAX_VALUES
+}
+
 fn parse_tables(plain: &[u8]) -> Result<BTreeMap<String, Vec<Row>>, AppError> {
+    if !within_counts(plain) {
+        return Err(AppError::InvalidBackup);
+    }
     let tables: BTreeMap<String, Vec<Row>> = serde_json::from_slice(plain).map_err(|_| AppError::InvalidBackup)?;
     if tables.keys().any(|name| !TABLES.contains(&name.as_str())) {
         return Err(AppError::InvalidBackup);
@@ -728,6 +753,16 @@ mod tests {
     use super::*;
     use crate::categories::{self, CategoryType};
     use crate::{budgets, recurring, transactions};
+
+    #[test]
+    fn rows_are_counted_before_they_are_read() {
+        let rows = |n: usize| format!("{{\"settings\":[{}]}}", vec!["{}"; n].join(","));
+        assert!(within_counts(rows(MAX_ROWS - 1).as_bytes()));
+        assert!(matches!(parse_tables(rows(MAX_ROWS).as_bytes()), Err(AppError::InvalidBackup)));
+        assert!(!within_counts(format!("[{}0]", "0,".repeat(MAX_VALUES)).as_bytes()));
+        // a text is one value, whatever is in it
+        assert!(within_counts(format!("{{\"a\":\"\\\"{}\"}}", "{,[".repeat(MAX_VALUES)).as_bytes()));
+    }
 
     pub(super) fn db_at(version: u32) -> Connection {
         let mut conn = Connection::open_in_memory().unwrap();

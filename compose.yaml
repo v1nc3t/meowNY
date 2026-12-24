@@ -21,6 +21,8 @@ services:
       MEOWNY_COOKIE_SECURE: auto
       # the largest file that can be uploaded (a backup to restore), in megabytes
       MEOWNY_MAX_UPLOAD_MB: 1024
+    # what it may use at most, so nothing sent to it can take the memory of the whole machine
+    mem_limit: 2g
     # the program writes to /data, /backups and /tmp only
     read_only: true
     tmpfs:
