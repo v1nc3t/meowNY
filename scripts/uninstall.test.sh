@@ -3,8 +3,12 @@
 # alone, and says there is nothing to remove the second time. apt, the keychain and pkill are stand-ins. Run: sh scripts/uninstall.test.sh
 set -eu
 script="$(cd "$(dirname "$0")" && pwd)/uninstall.sh"
-home=$(mktemp -d)
-trap 'rm -rf "$home"' EXIT
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+# A space in the path, and a folder that is the part before it: that one is not meowNY's.
+home="$root/jane doe"
+mkdir -p "$home" "$root/jane"
+touch "$root/jane/keep"
 fail() { echo "uninstall.test: $*" >&2; exit 1; }
 
 # Stand-ins: no meow-ny package, a keychain that has the key until it is cleared, no running app.
@@ -30,7 +34,7 @@ for p in .local/share/org.meowny.app .cache/org.meowny.app .config/meowny .local
   { [ -e "$home/$p" ] || [ -L "$home/$p" ]; } && fail "$p is still there"
 done
 [ -e "$home/cleared" ] || fail "the keychain key is still there"
-[ -e "$home/.local/bin/other" ] && [ -e "$home/.config/other/keep" ] || fail "it removed something that is not meowNY's"
+[ -e "$home/.local/bin/other" ] && [ -e "$home/.config/other/keep" ] && [ -e "$root/jane/keep" ] || fail "it removed something that is not meowNY's"
 out=$(run) || fail "the second run failed: $out"
 case "$out" in *"nothing to remove"*) ;; *) fail "the second run did not say there was nothing to remove: $out" ;; esac
 echo "uninstall.test: ok"

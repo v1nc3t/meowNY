@@ -35,7 +35,9 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}"
 bin="$HOME/.local/bin"
 # Everything meowNY writes in the home folder: the data, the webview's own files, the command line's token, the AppImage install.
-paths="$share/org.meowny.app $cache/org.meowny.app $config/org.meowny.app $config/meowny $share/meowny $share/applications/meowNY.desktop $bin/meowny $bin/meowny-desktop"
+# Kept as the script's arguments, sh's only list: a home folder may have a space in its name.
+set -- "$share/org.meowny.app" "$cache/org.meowny.app" "$config/org.meowny.app" "$config/meowny" "$share/meowny" \
+  "$share/applications/meowNY.desktop" "$bin/meowny" "$bin/meowny-desktop"
 
 step 1 "Finding meowNY"
 deb=
@@ -44,7 +46,7 @@ if has dpkg-query && dpkg-query -W -f='${Status}' meow-ny 2>/dev/null | grep -q 
   info "the meow-ny package (apt)"
 fi
 found=
-for p in $paths; do
+for p in "$@"; do
   if [ -e "$p" ] || [ -L "$p" ]; then info "$p"; found=1; fi
 done
 keychain=
@@ -80,7 +82,7 @@ if [ -n "$deb" ]; then
   rm -f "$log"
   ok "the meow-ny package"
 fi
-for p in $paths; do
+for p in "$@"; do
   if [ -e "$p" ] || [ -L "$p" ]; then rm -rf "$p" && ok "$p"; fi
 done
 if [ -n "$keychain" ]; then
