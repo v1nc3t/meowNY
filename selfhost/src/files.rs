@@ -42,6 +42,7 @@ pub fn cookie<'a>(request: &'a Request, name: &str) -> Option<&'a str> {
 #[derive(Debug)]
 pub enum UploadError {
     TooLarge,
+    Busy,
     Io,
 }
 
@@ -55,6 +56,8 @@ pub struct Staged {
     dir: PathBuf,
     uploads: Mutex<HashMap<String, Entry>>,
     downloads: Mutex<HashMap<String, Entry>>,
+    /// Held by the one upload there may be before the data is set up.
+    first: Mutex<()>,
 }
 
 fn remove(entry: Entry) {
@@ -63,7 +66,7 @@ fn remove(entry: Entry) {
 
 impl Staged {
     pub fn new(dir: PathBuf) -> Staged {
-        Staged { dir, uploads: Mutex::default(), downloads: Mutex::default() }
+        Staged { dir, uploads: Mutex::default(), downloads: Mutex::default(), first: Mutex::default() }
     }
 
     /// Writes what the browser sends to a new file, up to `limit` bytes, and returns its id.
@@ -85,6 +88,14 @@ impl Staged {
         let entry = Entry { path, name: String::new(), at: Instant::now() };
         self.uploads.lock().unwrap_or_else(|e| e.into_inner()).insert(id.clone(), entry);
         Ok(id)
+    }
+
+    /// The same, before the data is set up, when anyone may send a file: one at a time, in place of the one sent before, so what is
+    /// kept never passes `limit`.
+    pub fn receive_first(&self, body: &mut dyn Read, limit: u64) -> Result<String, UploadError> {
+        let Ok(_only) = self.first.try_lock() else { return Err(UploadError::Busy) };
+        self.uploads.lock().unwrap_or_else(|e| e.into_inner()).drain().for_each(|(_, entry)| remove(entry));
+        self.receive(body, limit)
     }
 
     pub fn take_upload(&self, id: &str) -> Option<PathBuf> {
@@ -214,6 +225,11 @@ mod tests {
         assert!(staged.take_upload(&id).is_none());
         assert!(matches!(staged.receive(&mut &[0u8; 101][..], 100), Err(UploadError::TooLarge)));
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1, "the refused upload left nothing");
+
+        let first = staged.receive_first(&mut &b"one"[..], 100).unwrap();
+        staged.receive_first(&mut &b"two"[..], 100).unwrap();
+        assert!(staged.take_upload(&first).is_none(), "the second took the place of the first");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2, "the taken one and the second");
 
         let written = dir.path().join("export");
         fs::write(&written, b"x").unwrap();

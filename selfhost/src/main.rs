@@ -40,6 +40,8 @@ struct Config {
     web: PathBuf,
     max_upload: u64,
     threads: usize,
+    /// Names the page may be opened by over plain http (`MEOWNY_HOSTS`), besides those of `origin_allowed`.
+    hosts: Vec<String>,
     /// None: Secure only when a proxy says the browser came over https.
     secure_cookie: Option<bool>,
 }
@@ -69,6 +71,7 @@ impl Config {
             max_upload: number("MEOWNY_MAX_UPLOAD_MB", 1024)?.saturating_mul(1024 * 1024),
             threads: number("MEOWNY_THREADS", 64)?.clamp(2, 256) as usize,
             secure_cookie,
+            hosts: env("MEOWNY_HOSTS").unwrap_or_default().split(',').map(|h| h.trim().to_ascii_lowercase()).filter(|h| !h.is_empty()).collect(),
         })
     }
 }
@@ -123,7 +126,8 @@ fn run() -> Result<(), String> {
             let (server, app, config) = (server.clone(), app.clone(), config.clone());
             std::thread::spawn(move || {
                 while let Ok(request) = server.recv() {
-                    handle(&app, &config, request);
+                    // A panic answers 500 (the request does, as it is dropped) and must not cost the server this worker.
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle(&app, &config, request)));
                 }
             })
         })
@@ -154,6 +158,26 @@ fn with_safety<R: Read>(response: Response<R>) -> Response<R> {
         .with_header(header("X-Frame-Options", "DENY"))
         .with_header(header("Referrer-Policy", "no-referrer"))
         .with_header(header("Cross-Origin-Opener-Policy", "same-origin"))
+}
+
+/// Whether a page at this address may call the API. A site can point its own name at this server's address once its page is open
+/// (DNS rebinding), and the browser then takes the two for one site. Such a page is always plain http, since it has no certificate
+/// this server or its proxy would answer with, and always at a public name. So over plain http only an address, a name that only a
+/// local network can give out, or one from `MEOWNY_HOSTS` may.
+fn origin_allowed(origin: &str, hosts: &[String]) -> bool {
+    const LOCAL: &[&str] = &["localhost", "local", "lan", "internal", "home.arpa"];
+    if origin.starts_with("https://") {
+        return true;
+    }
+    let Some(host) = origin.strip_prefix("http://") else { return false };
+    if host.starts_with('[') {
+        return true;
+    }
+    let name = host.split(':').next().unwrap_or("").to_ascii_lowercase();
+    name.parse::<std::net::Ipv4Addr>().is_ok()
+        || (!name.is_empty() && !name.contains('.'))
+        || LOCAL.iter().any(|end| name.strip_suffix(end).is_some_and(|rest| rest.ends_with('.')))
+        || hosts.contains(&name)
 }
 
 fn respond<R: Read>(request: Request, response: Response<R>) {
@@ -208,15 +232,23 @@ fn api(app: &App, config: &Config, request: Request, method: &Method, rest: &str
     if request_header(&request, "X-Meowny") != Some("1") {
         return failure(request, 403, "forbidden");
     }
+    if request_header(&request, "Origin").is_some_and(|origin| !origin_allowed(origin, &config.hosts)) {
+        return failure(request, 403, "forbidden");
+    }
 
     if rest == "upload" {
-        if !app.may_upload(session.as_deref()) {
-            return failure(request, 401, "locked");
-        }
         let mut request = request;
-        return match app.staged.receive(request.as_reader(), config.max_upload) {
+        let received = if app.signed_in(session.as_deref()) {
+            app.staged.receive(request.as_reader(), config.max_upload)
+        } else if app.not_set_up() {
+            app.staged.receive_first(request.as_reader(), config.max_upload)
+        } else {
+            return failure(request, 401, "locked");
+        };
+        return match received {
             Ok(id) => respond(request, json_response(200, &json!({ "ok": true, "data": id }))),
             Err(files::UploadError::TooLarge) => failure(request, 413, "too_large"),
+            Err(files::UploadError::Busy) => failure(request, 429, "busy"),
             Err(files::UploadError::Io) => failure(request, 500, "internal"),
         };
     }
@@ -266,6 +298,60 @@ fn api(app: &App, config: &Config, request: Request, method: &Method, rest: &str
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn a_name_from_the_internet_over_plain_http_is_refused() {
+        let hosts = vec!["budget.example.org".to_string()];
+        for good in ["http://127.0.0.1:8080", "http://localhost:8080", "http://[::1]:8080", "http://nas:8080", "http://NAS.local", "http://box.home.arpa",
+            "https://any.example.org", "http://budget.example.org:8080"] {
+            assert!(origin_allowed(good, &hosts), "{good}");
+        }
+        for bad in ["http://evil.example:8080", "http://127.0.0.1.evil.example", "http://evillocal.example", "http://x.budget.example.org", "null", ""] {
+            assert!(!origin_allowed(bad, &hosts), "{bad}");
+        }
+    }
+
+    /// What a client sends, and everything the server answers until it closes. Each request is answered with its path.
+    fn exchange(sent: &[u8]) -> String {
+        let server = Arc::new(Server::http("127.0.0.1:0").unwrap());
+        let address = server.server_addr().to_ip().unwrap();
+        let answering = server.clone();
+        std::thread::spawn(move || {
+            while let Ok(request) = answering.recv() {
+                let path = request.url().to_string();
+                let _ = request.respond(Response::from_string(path));
+            }
+        });
+        let mut client = std::net::TcpStream::connect(address).unwrap();
+        client.write_all(sent).unwrap();
+        client.shutdown(std::net::Shutdown::Write).unwrap();
+        let mut answer = String::new();
+        let _ = std::io::Read::read_to_string(&mut client, &mut answer);
+        answer
+    }
+
+    #[test]
+    fn a_body_is_never_read_as_the_next_request() {
+        let inner = "GET /inner HTTP/1.1\r\n\r\n";
+        let n = inner.len();
+        for length in ["Transfer-Encoding: chunked", "Content-Length: x", "Content-Length: +5", "Content-Length: 0\r\nContent-Length: 9", "X: a\nContent-Length: 0"] {
+            let answer = exchange(format!("POST /outer HTTP/1.1\r\n{length}\r\n\r\n{inner}").as_bytes());
+            assert!(answer.starts_with("HTTP/1.1 400") && !answer.contains("/inner"), "{length:?}: {answer}");
+        }
+        // a body with a plain length is skipped when nobody reads it, small or large, and the request after it is answered
+        for pad in [0, 100_000] {
+            let body = format!("{inner}{}", " ".repeat(pad));
+            let answer = exchange(format!("POST /outer HTTP/1.1\r\nContent-Length: {}\r\n\r\n{body}GET /next HTTP/1.1\r\n\r\n", n + pad).as_bytes());
+            assert!(answer.contains("/outer") && answer.contains("/next") && !answer.contains("/inner"), "{answer}");
+        }
+    }
+
+    #[test]
+    fn a_head_has_a_largest_size() {
+        let answer = exchange(format!("GET / HTTP/1.1\r\nX: {}\r\n\r\n", "a".repeat(40_000)).as_bytes());
+        // the close can take the answer with it, since some of the head is left unread
+        assert!(answer.is_empty() || answer.starts_with("HTTP/1.1 431"), "{answer}");
+    }
 
     /// tiny_http reads what a request's body has left when the request is dropped. 0.12.0 allocated all of it at once, so this
     /// one request aborted the server (selfhost/vendor/tiny_http has the fix).

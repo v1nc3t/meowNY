@@ -63,7 +63,7 @@ scan(walk(join(root, 'cli', 'src'), (n) => n.endsWith('.rs')), RUST_RULES)
 scan(walk(join(root, 'selfhost', 'src'), (n) => n.endsWith('.rs')), RUST_RULES)
 
 // Dependencies that bring their own network stack.
-for (const manifest of ['src-tauri/Cargo.toml', 'cli/Cargo.toml']) {
+for (const manifest of ['src-tauri/Cargo.toml', 'cli/Cargo.toml', 'selfhost/Cargo.toml']) {
   const cargo = readFileSync(join(root, manifest), 'utf8')
   const depsSection = cargo.split(/^\[dependencies\]/m)[1]?.split(/^\[/m)[0] ?? ''
   for (const line of depsSection.split('\n')) {

@@ -5,11 +5,12 @@ use std::fmt;
 use std::net::SocketAddr;
 use std::str::FromStr;
 
+use std::sync::atomic::AtomicUsize;
 use std::sync::mpsc::Sender;
+use std::sync::Arc;
 
-use crate::util::{EqualReader, FusedReader};
+use crate::util::{EqualReader, FusedReader, PacedWriter};
 use crate::{HTTPVersion, Header, Method, Response, StatusCode};
-use chunked_transfer::Decoder;
 
 /// Represents an HTTP request made by a client.
 ///
@@ -100,11 +101,17 @@ impl<R> Drop for NotifyOnDrop<R> {
     }
 }
 
+/// The largest body that is read before the request is handed out.
+const EAGER_BODY: usize = 64 * 1024;
+
 /// Error that can happen when building a `Request` object.
 #[derive(Debug)]
 pub enum RequestCreationError {
     /// The client sent an `Expect` header that was not recognized by tiny-http.
     ExpectationFailed,
+
+    /// Where the body ends is not clear: chunked, or a length that is repeated or not a number.
+    UnclearLength,
 
     /// Error while reading data from the socket during the creation of the `Request`.
     CreationIoError(IoError),
@@ -133,33 +140,33 @@ pub fn new_request<R, W>(
     version: HTTPVersion,
     headers: Vec<Header>,
     remote_addr: Option<SocketAddr>,
-    mut source_data: R,
-    writer: W,
+    source_data: R,
+    mut writer: W,
+    unread: Arc<AtomicUsize>,
 ) -> Result<Request, RequestCreationError>
 where
     R: Read + Send + 'static,
     W: Write + Send + 'static,
 {
-    // finding the transfer-encoding header
-    let transfer_encoding = headers
+    // meowNY: a body's length must be known and said once. The original took a chunked, unreadable or repeated length its own way
+    // and left the body to be read as the next request, which a proxy in front would answer to somebody else. No browser sends a
+    // chunked body.
+    let mut lengths = headers
         .iter()
-        .find(|h: &&Header| h.field.equiv("Transfer-Encoding"))
-        .map(|h| h.value.clone());
-
-    // finding the content-length header
-    let content_length = if transfer_encoding.is_some() {
-        // if transfer-encoding is specified, the Content-Length
-        // header must be ignored (RFC2616 #4.4)
-        None
-    } else {
-        headers
-            .iter()
-            .find(|h: &&Header| h.field.equiv("Content-Length"))
-            .and_then(|h| FromStr::from_str(h.value.as_str()).ok())
+        .filter(|h: &&Header| h.field.equiv("Content-Length"));
+    let content_length = match (lengths.next(), lengths.next()) {
+        (None, _) => None,
+        (Some(h), None) if h.value.as_str().bytes().all(|b| b.is_ascii_digit()) => Some(
+            usize::from_str(h.value.as_str()).map_err(|_| RequestCreationError::UnclearLength)?,
+        ),
+        _ => return Err(RequestCreationError::UnclearLength),
     };
+    if headers.iter().any(|h| h.field.equiv("Transfer-Encoding")) {
+        return Err(RequestCreationError::UnclearLength);
+    }
 
     // true if the client sent a `Expect: 100-continue` header
-    let expects_continue = {
+    let mut expects_continue = {
         match headers
             .iter()
             .find(|h: &&Header| h.field.equiv("Expect"))
@@ -171,59 +178,25 @@ where
         }
     };
 
-    // true if the client sent a `Connection: upgrade` header
-    let connection_upgrade = {
-        match headers
-            .iter()
-            .find(|h: &&Header| h.field.equiv("Connection"))
-            .map(|h| h.value.as_str())
-        {
-            Some(v) if v.to_ascii_lowercase().contains("upgrade") => true,
-            _ => false,
-        }
-    };
-
-    // we wrap `source_data` around a reading whose nature depends on the transfer-encoding and
-    // content-length headers
-    let reader = if connection_upgrade {
-        // if we have a `Connection: upgrade`, always keeping the whole reader
-        Box::new(source_data) as Box<dyn Read + Send + 'static>
-    } else if let Some(content_length) = content_length {
-        if content_length == 0 {
-            Box::new(io::empty()) as Box<dyn Read + Send + 'static>
-        } else if content_length <= 1024 && !expects_continue {
-            // if the content-length is small enough, we just read everything into a buffer
-
-            let mut buffer = vec![0; content_length];
-            let mut offset = 0;
-
-            while offset != content_length {
-                let read = source_data.read(&mut buffer[offset..])?;
-                if read == 0 {
-                    // the socket returned EOF, but we were before the expected content-length
-                    // aborting
-                    let info = "Connection has been closed before we received enough data";
-                    let err = IoError::new(ErrorKind::ConnectionAborted, info);
-                    return Err(RequestCreationError::CreationIoError(err));
-                }
-
-                offset += read;
+    let reader = match content_length {
+        None | Some(0) => Box::new(io::empty()) as Box<dyn Read + Send + 'static>,
+        // A small body is read here, on the connection's thread, so a slow client holds no worker. meowNY: 64 KB (it was 1 KB),
+        // which is all a browser may send before it signs in.
+        Some(length) if length <= EAGER_BODY => {
+            if expects_continue {
+                writer.write_all(b"HTTP/1.1 100 Continue\r\n\r\n")?;
+                writer.flush()?;
+                expects_continue = false;
             }
-
-            Box::new(Cursor::new(buffer)) as Box<dyn Read + Send + 'static>
-        } else {
-            let (data_reader, _) = EqualReader::new(source_data, content_length); // TODO:
-            Box::new(FusedReader::new(data_reader)) as Box<dyn Read + Send + 'static>
+            let mut buffer = vec![0; length];
+            EqualReader::new(source_data, length, unread).read_exact(&mut buffer)?;
+            Box::new(Cursor::new(buffer))
         }
-    } else if transfer_encoding.is_some() {
-        // if a transfer-encoding was specified, then "chunked" is ALWAYS applied
-        // over the message (RFC2616 #3.6)
-        Box::new(FusedReader::new(Decoder::new(source_data))) as Box<dyn Read + Send + 'static>
-    } else {
-        // if we have neither a Content-Length nor a Transfer-Encoding,
-        // assuming that we have no data
-        // TODO: could also be multipart/byteranges
-        Box::new(io::empty()) as Box<dyn Read + Send + 'static>
+        Some(length) => Box::new(FusedReader::new(EqualReader::new(
+            source_data,
+            length,
+            unread,
+        ))),
     };
 
     Ok(Request {
@@ -434,8 +407,10 @@ impl Request {
         R: Read,
     {
         let res = self.respond_impl(response);
+        // the connection's thread goes on when it is told, and then needs the reader back
+        self.data_reader = None;
         if let Some(sender) = self.notify_when_responded.take() {
-            sender.send(()).unwrap();
+            let _ = sender.send(());
         }
         res
     }
@@ -444,7 +419,7 @@ impl Request {
     where
         R: Read,
     {
-        let mut writer = self.extract_writer_impl();
+        let mut writer = PacedWriter::new(self.extract_writer_impl());
 
         let do_not_send_body = self.method == Method::Head;
 
@@ -490,8 +465,9 @@ impl Drop for Request {
         if self.response_writer.is_some() {
             let response = Response::empty(500);
             let _ = self.respond_impl(response); // ignoring any potential error
+            self.data_reader = None;
             if let Some(sender) = self.notify_when_responded.take() {
-                sender.send(()).unwrap();
+                let _ = sender.send(());
             }
         }
     }

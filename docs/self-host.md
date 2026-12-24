@@ -65,7 +65,8 @@ All are environment variables. The image sets the first four.
 | `MEOWNY_WEB_DIR` | `/app/web` | The built page (`ui/dist`, built with `MEOWNY_SERVED=1`). |
 | `MEOWNY_COOKIE_SECURE` | `auto` | `auto` marks the cookie `Secure` when the proxy sends `X-Forwarded-Proto: https`. `true` always does; `false` never does. |
 | `MEOWNY_MAX_UPLOAD_MB` | `1024` | The largest file you can upload (a backup to restore). |
-| `MEOWNY_THREADS` | `64` | Requests handled at the same time (2 to 256). A connection that sends nothing for 20 seconds is closed. |
+| `MEOWNY_HOSTS` | none | Public names, separated by commas, that may open the page over plain `http://`. Not needed for HTTPS, an IP address, `localhost`, a name without a dot, or one that ends in `.local`, `.lan`, `.internal` or `.home.arpa`. |
+| `MEOWNY_THREADS` | `64` | Requests handled at the same time (2 to 256). A connection that sends nothing for 20 seconds, or stays very slow, is closed. At most 400 are open at once. |
 
 ## What differs from the desktop app
 
@@ -78,7 +79,8 @@ All are environment variables. The image sets the first four.
 - **Left out:** pairing and syncing a phone, the command line API, notifications, and dropping files on the window. The server
   refuses their commands.
 - **No erase after wrong passphrases.** The phone erases its data after five wrong tries. Anyone who can reach the page could use
-  that to wipe your data, so a server never erases. Each wrong passphrase waits a second instead. Use a long passphrase, and add
+  that to wipe your data, so a server never erases. Each wrong passphrase waits a second instead, one try at a time, and when more
+  than four wait the rest are told to try again. Use a long passphrase, and add
   rate limits at the proxy if the page is public.
 
 ## Security notes
@@ -86,6 +88,11 @@ All are environment variables. The image sets the first four.
 - The data file is encrypted. Its key is wrapped with the passphrase, and the secret is in `server.secret` in the data folder.
   Without the passphrase or the recovery key, a copy of the volume is unreadable. With them, it can be read.
 - Whoever opens a new server first sets it up. Set it up before you make it reachable.
+- Another website cannot use your browser to reach the server: a request must come from the page itself, and a page at a public name
+  over plain `http://` is refused, since any site can point its name at your machine (DNS rebinding). See `MEOWNY_HOSTS`.
+- Recovering with the recovery key sets a new passphrase and signs every other browser out.
+- Someone who floods the server with connections can still keep others out while it lasts. If the page is public, limit the
+  connections and requests of each address at the proxy.
 - Exports are not encrypted. Before download they wait in `/tmp` (a tmpfs in the compose file). Each one can be fetched once and
   is deleted after 15 minutes.
 - The server logs no requests and no data. The page's Content-Security-Policy lets it talk to its own server only.

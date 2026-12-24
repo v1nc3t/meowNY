@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -26,6 +27,11 @@ pub const COOKIE: &str = "meowny_session";
 /// A wrong passphrase costs this much on top of stretching it, one try at a time.
 const WRONG_PASSPHRASE_DELAY: Duration = Duration::from_secs(1);
 const MAX_SESSIONS: usize = 32;
+/// The commands that open the data. Each stretches a key, so one runs at a time, and one browser's tries cannot race another's.
+const SIGNS_IN: &[&str] = &["unlock_vault", "create_vault", "recover_vault", "restore_backup_new_vault"];
+/// How many of them may be running or waiting. The rest are told `busy` at once: were they all to wait, wrong guesses sent together
+/// would hold every worker and the server would answer nobody.
+const MAX_SIGNING_IN: usize = 4;
 
 /// Commands a browser may call before it is signed in. The rest answer `locked` until it is.
 const OPEN: &[&str] = &["vault_status", "app_profile", "unlock_attempts", "unlock_vault", "create_vault", "recover_vault", "restore_backup_new_vault"];
@@ -60,6 +66,22 @@ const NOT_SERVED: &[&str] = &[
     "sync_start",
     "sync_scan",
 ];
+
+/// One of the `MAX_SIGNING_IN` places, given back when dropped.
+struct Place<'a>(&'a AtomicUsize);
+
+impl<'a> Place<'a> {
+    fn take(count: &'a AtomicUsize) -> Option<Place<'a>> {
+        let place = Place(count);
+        (count.fetch_add(1, Ordering::AcqRel) < MAX_SIGNING_IN).then_some(place)
+    }
+}
+
+impl Drop for Place<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
 
 /// The command API is never started here, so nothing is ever asked; if it were, the answer would be no.
 struct NoOneToAsk;
@@ -96,6 +118,8 @@ pub struct App {
     sessions: Mutex<HashMap<String, Instant>>,
     /// One passphrase is checked at a time.
     login: Mutex<()>,
+    /// How many are checking a passphrase or waiting to.
+    signing_in: AtomicUsize,
     /// One file command runs at a time, since the exchange of `served` is one.
     file_command: Mutex<()>,
     pub staged: Staged,
@@ -140,6 +164,7 @@ impl App {
             vault,
             sessions: Mutex::new(HashMap::new()),
             login: Mutex::new(()),
+            signing_in: AtomicUsize::new(0),
             file_command: Mutex::new(()),
             staged,
         };
@@ -188,9 +213,9 @@ impl App {
         }
     }
 
-    /// A backup may be sent in by a browser that is signed in, or by anyone before the data is set up (to start from a backup).
-    pub fn may_upload(&self, session: Option<&str>) -> bool {
-        self.vault.status() == VaultStatus::NotSetUp || self.signed_in(session)
+    /// Before the data is set up anyone may send in a backup, to start from it.
+    pub fn not_set_up(&self) -> bool {
+        self.vault.status() == VaultStatus::NotSetUp
     }
 
     fn new_session(&self) -> Option<String> {
@@ -223,17 +248,9 @@ impl App {
         let outcome = match command {
             // Open data is locked as far as a browser without a session can tell.
             "vault_status" if !signed_in && self.vault.status() == VaultStatus::Unlocked => Outcome::of(Ok(Value::from("locked"))),
-            "unlock_vault" => self.sign_in(args),
+            _ if SIGNS_IN.contains(&command) => self.sign_in(command, args, upload),
             _ if !signed_in && !OPEN.contains(&command) => Outcome::code("locked"),
-            _ => {
-                let mut outcome = self.run(command, args, upload);
-                // Making the data, recovering it or starting from a backup opens it: that browser is signed in.
-                let signs_in = matches!(command, "create_vault" | "recover_vault" | "restore_backup_new_vault");
-                if signs_in && outcome.result.as_ref().is_ok_and(|v| !v.is_null() || command == "recover_vault") {
-                    outcome.new_session = self.new_session();
-                }
-                outcome
-            }
+            _ => self.run(command, args, upload),
         };
         // a lock (or deleting everything) ends every session at once
         self.forget_if_closed();
@@ -264,28 +281,37 @@ impl App {
         Outcome { result, new_session: None, download }
     }
 
-    /// The passphrase opens the data, or is checked against it when it is open already, and the browser gets a session.
-    fn sign_in(&self, args: Value) -> Outcome {
-        let passphrase = args.get("passphrase").and_then(Value::as_str).unwrap_or("");
-        // nothing to check, and so nothing to slow down
-        if passphrase.is_empty() {
+    fn sign_in(&self, command: &str, args: Value, upload: Option<&str>) -> Outcome {
+        // The lock screen asks with an empty one first. There is nothing to check, and so nothing to wait for.
+        if command == "unlock_vault" && args.get("passphrase").and_then(Value::as_str).unwrap_or("").is_empty() {
             return Outcome::code("wrong_credentials");
         }
+        let Some(_place) = Place::take(&self.signing_in) else { return Outcome::code("busy") };
         let _one_at_a_time = guard(&self.login);
-        let result = if self.vault.status() == VaultStatus::Unlocked {
+        let mut outcome = if command == "unlock_vault" { self.unlock(args) } else { self.run(command, args, upload) };
+        match &outcome.result {
+            // No answer from a restore means no file was sent: nothing was opened.
+            Ok(value) if !value.is_null() || matches!(command, "unlock_vault" | "recover_vault") => {
+                if command == "recover_vault" {
+                    // The passphrase is a new one, so whoever came in with the old one is out.
+                    guard(&self.sessions).clear();
+                }
+                outcome.new_session = self.new_session();
+            }
+            Err(code) if code == "wrong_credentials" || code == "wrong_recovery_key" => std::thread::sleep(WRONG_PASSPHRASE_DELAY),
+            _ => {}
+        }
+        outcome
+    }
+
+    /// The passphrase opens the data, or is checked against it when it is open already.
+    fn unlock(&self, args: Value) -> Outcome {
+        let passphrase = args.get("passphrase").and_then(Value::as_str).unwrap_or("");
+        Outcome::of(if self.vault.status() == VaultStatus::Unlocked {
             self.vault.verify_passphrase(passphrase).map(|()| Value::Null).map_err(|e| error_code(serde_json::to_value(e).unwrap_or_default()))
         } else {
             self.call("unlock_vault", args)
-        };
-        match result {
-            Ok(value) => Outcome { result: Ok(value), new_session: self.new_session(), download: None },
-            Err(code) => {
-                if code == "wrong_credentials" {
-                    std::thread::sleep(WRONG_PASSPHRASE_DELAY);
-                }
-                Outcome::of(Err(code))
-            }
-        }
+        })
     }
 }
 
@@ -300,6 +326,15 @@ mod tests {
         assert!(!is_command_name("List"));
         assert!(!is_command_name(""));
         assert!(!is_command_name(&"a".repeat(65)));
+    }
+
+    #[test]
+    fn only_so_many_wait_to_sign_in() {
+        let count = AtomicUsize::new(0);
+        let mut places: Vec<_> = (0..MAX_SIGNING_IN).map(|_| Place::take(&count).unwrap()).collect();
+        assert!(Place::take(&count).is_none());
+        places.pop();
+        assert!(Place::take(&count).is_some(), "a refused try holds no place");
     }
 
     #[test]

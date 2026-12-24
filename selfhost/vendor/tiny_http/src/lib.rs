@@ -179,6 +179,9 @@ pub struct ServerConfig {
     pub ssl: Option<SslConfig>,
 }
 
+/// meowNY: the most connections open at once. Each has a thread and two file descriptors.
+const MAX_CONNECTIONS: usize = 400;
+
 /// Configuration of the server for SSL.
 #[derive(Debug, Clone)]
 pub struct SslConfig {
@@ -289,11 +292,17 @@ impl Server {
             // a tasks pool is used to dispatch the connections into threads
             let tasks_pool = util::TaskPool::new();
 
+            // one reference for each open connection, and this one
+            let connections = Arc::new(());
             log::debug!("Running accept thread");
             while !inside_close_trigger.load(Relaxed) {
                 let new_client = match server.accept() {
                     Ok((sock, _)) => {
                         use util::RefinedTcpStream;
+                        // meowNY: one more than the most is closed at once, rather than a thread for each until none is left
+                        if Arc::strong_count(&connections) > MAX_CONNECTIONS {
+                            continue;
+                        }
                         // meowNY: a connection that sends or takes nothing for this long is closed (408 while a request's
                         // head is read). Without it, a few silent connections hold every thread that reads a body.
                         if let Connection::Tcp(ref tcp) = sock {
@@ -301,7 +310,7 @@ impl Server {
                             let _ = tcp.set_read_timeout(timeout);
                             let _ = tcp.set_write_timeout(timeout);
                         }
-                        let (read_closable, write_closable) = match ssl {
+                        let stream = match ssl {
                             None => RefinedTcpStream::new(sock),
                             #[cfg(any(feature = "ssl-openssl", feature = "ssl-rustls"))]
                             Some(ref ssl) => {
@@ -317,6 +326,8 @@ impl Server {
                             #[cfg(not(any(feature = "ssl-openssl", feature = "ssl-rustls")))]
                             Some(ref _ssl) => unreachable!(),
                         };
+                        // no file descriptor left for the second handle: this connection closes, the server goes on
+                        let Ok((read_closable, write_closable)) = stream else { continue };
 
                         Ok(ClientConnection::new(write_closable, read_closable))
                     }
@@ -327,18 +338,17 @@ impl Server {
                     Ok(client) => {
                         let messages = inside_messages.clone();
                         let mut client = Some(client);
+                        let connection = connections.clone();
                         tasks_pool.spawn(Box::new(move || {
+                            let _counted = &connection;
                             if let Some(client) = client.take() {
-                                // Synchronization is needed for HTTPS requests to avoid a deadlock
-                                if client.secure() {
-                                    let (sender, receiver) = mpsc::channel();
-                                    for rq in client {
-                                        messages.push(rq.with_notify_sender(sender.clone()).into());
-                                        receiver.recv().unwrap();
-                                    }
-                                } else {
-                                    for rq in client {
-                                        messages.push(rq.into());
+                                // meowNY: the next request is read when this one is answered. The original did so for HTTPS only,
+                                // and a client that sent requests without reading the answers filled the memory with them.
+                                let (sender, receiver) = mpsc::channel();
+                                for rq in client {
+                                    messages.push(rq.with_notify_sender(sender.clone()).into());
+                                    if receiver.recv().is_err() {
+                                        break;
                                     }
                                 }
                             }
@@ -347,8 +357,9 @@ impl Server {
 
                     Err(e) => {
                         log::error!("Error accepting new client: {}", e);
-                        inside_messages.push(e.into());
-                        break;
+                        // meowNY: the original stopped listening for good here. No file descriptor left, or a client gone before it
+                        // was accepted, is over in a moment.
+                        thread::sleep(Duration::from_millis(100));
                     }
                 }
             }

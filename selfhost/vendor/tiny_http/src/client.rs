@@ -6,9 +6,12 @@ use std::io::{BufReader, BufWriter, ErrorKind, Read};
 
 use std::net::SocketAddr;
 use std::str::FromStr;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use crate::common::{HTTPVersion, Method};
-use crate::util::RefinedTcpStream;
+use crate::util::{Pace, RefinedTcpStream};
 use crate::util::{SequentialReader, SequentialReaderBuilder, SequentialWriterBuilder};
 use crate::Request;
 
@@ -34,13 +37,26 @@ pub struct ClientConnection {
 
     // true if the connection goes through SSL
     secure: bool,
+
+    // meowNY: how much of the previous request's body nobody read
+    unread: Arc<AtomicUsize>,
 }
+
+/// meowNY: the largest request line and headers together.
+const MAX_HEAD: usize = 32 * 1024;
+/// meowNY: how long they may take, from their first byte.
+const HEAD_TIME: Duration = Duration::from_secs(20);
+/// meowNY: an unread body up to this size is read and dropped, so the client sees its answer; a larger one ends the connection.
+const MAX_SKIP: usize = 64 * 1024 * 1024;
 
 /// Error that can happen when reading a request.
 #[derive(Debug)]
 enum ReadError {
     WrongRequestLine,
     WrongHeader(HTTPVersion),
+    /// where the body ends is not clear
+    UnclearLength(HTTPVersion),
+    HeadTooLarge,
     /// the client sent an unrecognized `Expect` header
     ExpectationFailed(HTTPVersion),
     ReadIoError(IoError),
@@ -65,6 +81,7 @@ impl ClientConnection {
             next_header_source: first_header,
             no_more_requests: false,
             secure,
+            unread: Arc::default(),
         }
     }
 
@@ -77,7 +94,7 @@ impl ClientConnection {
     ///
     /// Reads until `CRLF` is reached. The next read will start
     ///  at the first byte of the new line.
-    fn read_next_line(&mut self) -> IoResult<AsciiString> {
+    fn read_next_line(&mut self, head: &mut Head) -> Result<AsciiString, ReadError> {
         let mut buf = Vec::new();
         let mut prev_byte_was_cr = false;
 
@@ -85,14 +102,28 @@ impl ClientConnection {
             let byte = self.next_header_source.by_ref().bytes().next();
 
             let byte = match byte {
-                Some(b) => b?,
-                None => return Err(IoError::new(ErrorKind::ConnectionAborted, "Unexpected EOF")),
+                Some(b) => b.map_err(ReadError::ReadIoError)?,
+                None => {
+                    return Err(ReadError::ReadIoError(IoError::new(
+                        ErrorKind::ConnectionAborted,
+                        "Unexpected EOF",
+                    )))
+                }
             };
+            head.count()?;
 
             if byte == b'\n' && prev_byte_was_cr {
                 buf.pop(); // removing the '\r'
-                return AsciiString::from_ascii(buf)
-                    .map_err(|_| IoError::new(ErrorKind::InvalidInput, "Header is not in ASCII"));
+                // a lone CR or LF is where another parser may see the line end
+                if buf.iter().any(|b| matches!(b, b'\r' | b'\n' | 0)) {
+                    return Err(ReadError::WrongRequestLine);
+                }
+                return AsciiString::from_ascii(buf).map_err(|_| {
+                    ReadError::ReadIoError(IoError::new(
+                        ErrorKind::InvalidInput,
+                        "Header is not in ASCII",
+                    ))
+                });
             }
 
             prev_byte_was_cr = byte == b'\r';
@@ -101,13 +132,32 @@ impl ClientConnection {
         }
     }
 
+    /// Reads and drops what was left of the previous request's body. False when the connection must end instead.
+    fn skip_unread(&mut self) -> bool {
+        let mut left = self.unread.swap(0, Ordering::AcqRel);
+        if left > MAX_SKIP {
+            return false;
+        }
+        let mut pace = Pace::new();
+        let mut buf = [0u8; 8 * 1024];
+        while left > 0 {
+            let len = left.min(buf.len());
+            match self.next_header_source.read(&mut buf[..len]) {
+                Ok(n) if n > 0 && pace.moved(n).is_ok() => left -= n,
+                _ => return false,
+            }
+        }
+        true
+    }
+
     /// Reads a request from the stream.
     /// Blocks until the header has been read.
     fn read(&mut self) -> Result<Request, ReadError> {
+        let mut head = Head::default();
         let (method, path, version, headers) = {
             // reading the request line
             let (method, path, version) = {
-                let line = self.read_next_line().map_err(ReadError::ReadIoError)?;
+                let line = self.read_next_line(&mut head)?;
 
                 parse_request_line(
                     line.as_str().trim(), // TODO: remove this conversion
@@ -118,7 +168,7 @@ impl ClientConnection {
             let headers = {
                 let mut headers = Vec::new();
                 loop {
-                    let line = self.read_next_line().map_err(ReadError::ReadIoError)?;
+                    let line = self.read_next_line(&mut head)?;
 
                     if line.is_empty() {
                         break;
@@ -150,9 +200,10 @@ impl ClientConnection {
             path,
             version.clone(),
             headers,
-            *self.remote_addr.as_ref().unwrap(),
+            self.remote_addr.as_ref().ok().copied().flatten(),
             data_source,
             writer,
+            self.unread.clone(),
         )
         .map_err(|e| {
             use crate::request;
@@ -161,6 +212,7 @@ impl ClientConnection {
                 request::RequestCreationError::ExpectationFailed => {
                     ReadError::ExpectationFailed(version)
                 }
+                request::RequestCreationError::UnclearLength => ReadError::UnclearLength(version),
             }
         })?;
 
@@ -179,11 +231,12 @@ impl Iterator for ClientConnection {
 
         // the client sent a "connection: close" header in this previous request
         //  or is using HTTP 1.0, meaning that no new request will come
-        if self.no_more_requests {
+        // (the unread rest is skipped first: closing with it unread would take the answer from the client)
+        if !self.skip_unread() || self.no_more_requests {
             return None;
         }
 
-        loop {
+        {
             let rq = match self.read() {
                 Err(ReadError::WrongRequestLine) => {
                     let writer = self.sink.next().unwrap();
@@ -195,7 +248,16 @@ impl Iterator for ClientConnection {
                                  // se we have to close
                 }
 
-                Err(ReadError::WrongHeader(ver)) => {
+                Err(ReadError::HeadTooLarge) => {
+                    let writer = self.sink.next().unwrap();
+                    let response = Response::new_empty(StatusCode(431));
+                    response
+                        .raw_print(writer, HTTPVersion(1, 1), &[], false, None)
+                        .ok();
+                    return None;
+                }
+
+                Err(ReadError::WrongHeader(ver) | ReadError::UnclearLength(ver)) => {
                     let writer = self.sink.next().unwrap();
                     let response = Response::new_empty(StatusCode(400));
                     response.raw_print(writer, ver, &[], false, None).ok();
@@ -235,7 +297,7 @@ impl Iterator for ClientConnection {
                 response
                     .raw_print(writer, HTTPVersion(1, 1), &[], false, None)
                     .ok();
-                continue;
+                return None;
             }
 
             // updating the status of the connection
@@ -260,8 +322,28 @@ impl Iterator for ClientConnection {
             };
 
             // returning the request
-            return Some(rq);
+            Some(rq)
         }
+    }
+}
+
+/// meowNY: how much of a request's head has come, and since when.
+#[derive(Default)]
+struct Head {
+    bytes: usize,
+    since: Option<Instant>,
+}
+
+impl Head {
+    fn count(&mut self) -> Result<(), ReadError> {
+        self.bytes += 1;
+        if self.bytes > MAX_HEAD {
+            return Err(ReadError::HeadTooLarge);
+        }
+        if self.since.get_or_insert_with(Instant::now).elapsed() > HEAD_TIME {
+            return Err(ReadError::ReadIoError(ErrorKind::TimedOut.into()));
+        }
+        Ok(())
     }
 }
 

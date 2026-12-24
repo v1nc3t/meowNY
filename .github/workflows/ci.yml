@@ -270,6 +270,10 @@ jobs:
         working-directory: cli
         run: cargo audit
 
+      - name: cargo audit (self-hosted server)
+        working-directory: selfhost
+        run: cargo audit
+
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
         env:

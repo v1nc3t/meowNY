@@ -1,36 +1,35 @@
 use std::io::Read;
 use std::io::Result as IoResult;
-use std::sync::mpsc::channel;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+
+use super::Pace;
 
 /// A `Reader` that reads exactly the number of bytes from a sub-reader.
 ///
-/// If the limit is reached, it returns EOF. If the limit is not reached
-/// when the destructor is called, the remaining bytes will be read and
-/// thrown away.
+/// If the limit is reached, it returns EOF. When dropped it puts the number
+/// of bytes that were not read in `unread`.
 pub struct EqualReader<R>
 where
     R: Read,
 {
     reader: R,
     size: usize,
-    last_read_signal: Sender<IoResult<()>>,
+    unread: Arc<AtomicUsize>,
+    pace: Pace,
 }
 
 impl<R> EqualReader<R>
 where
     R: Read,
 {
-    pub fn new(reader: R, size: usize) -> (EqualReader<R>, Receiver<IoResult<()>>) {
-        let (tx, rx) = channel();
-
-        let r = EqualReader {
+    pub fn new(reader: R, size: usize, unread: Arc<AtomicUsize>) -> EqualReader<R> {
+        EqualReader {
             reader,
             size,
-            last_read_signal: tx,
-        };
-
-        (r, rx)
+            unread,
+            pace: Pace::new(),
+        }
     }
 }
 
@@ -52,6 +51,7 @@ where
         match self.reader.read(buf) {
             Ok(len) => {
                 self.size -= len;
+                self.pace.moved(len)?;
                 Ok(len)
             }
             err @ Err(_) => err,
@@ -63,49 +63,30 @@ impl<R> Drop for EqualReader<R>
 where
     R: Read,
 {
+    // meowNY: the original read the unread rest here, on the thread that answered. Now the connection's own thread does
+    // (`ClientConnection::skip_unread`), so a client that never sends its body holds no worker.
     fn drop(&mut self) {
-        let mut remaining_to_read = self.size;
-        // meowNY: a buffer of a fixed size. The original allocated the whole unread rest at once, so one request that
-        // announced a huge Content-Length and was answered without being read aborted the process.
-        let mut buf = [0u8; 8 * 1024];
-
-        while remaining_to_read > 0 {
-            let len = remaining_to_read.min(buf.len());
-            match self.reader.read(&mut buf[..len]) {
-                Err(e) => {
-                    self.last_read_signal.send(Err(e)).ok();
-                    break;
-                }
-                Ok(0) => {
-                    self.last_read_signal.send(Ok(())).ok();
-                    break;
-                }
-                Ok(other) => {
-                    remaining_to_read -= other;
-                }
-            }
-        }
+        self.unread.store(self.size, Ordering::Release);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::EqualReader;
-    use std::io::Read;
+    use std::io::{Cursor, Read};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
 
     #[test]
     fn test_limit() {
-        use std::io::Cursor;
-
         let mut org_reader = Cursor::new("hello world".to_string().into_bytes());
-
-        {
-            let (mut equal_reader, _) = EqualReader::new(org_reader.by_ref(), 5);
-
-            let mut string = String::new();
-            equal_reader.read_to_string(&mut string).unwrap();
-            assert_eq!(string, "hello");
-        }
+        let unread = Arc::new(AtomicUsize::new(0));
+        let mut string = String::new();
+        EqualReader::new(org_reader.by_ref(), 5, unread.clone())
+            .read_to_string(&mut string)
+            .unwrap();
+        assert_eq!(string, "hello");
+        assert_eq!(unread.load(Ordering::Acquire), 0);
 
         let mut string = String::new();
         org_reader.read_to_string(&mut string).unwrap();
@@ -114,20 +95,13 @@ mod tests {
 
     #[test]
     fn test_not_enough() {
-        use std::io::Cursor;
-
         let mut org_reader = Cursor::new("hello world".to_string().into_bytes());
-
-        {
-            let (mut equal_reader, _) = EqualReader::new(org_reader.by_ref(), 5);
-
-            let mut vec = [0];
-            equal_reader.read_exact(&mut vec).unwrap();
-            assert_eq!(vec[0], b'h');
-        }
-
-        let mut string = String::new();
-        org_reader.read_to_string(&mut string).unwrap();
-        assert_eq!(string, " world");
+        let unread = Arc::new(AtomicUsize::new(0));
+        let mut byte = [0];
+        EqualReader::new(org_reader.by_ref(), 5, unread.clone())
+            .read_exact(&mut byte)
+            .unwrap();
+        assert_eq!(byte[0], b'h');
+        assert_eq!(unread.load(Ordering::Acquire), 4);
     }
 }

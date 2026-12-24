@@ -43,5 +43,6 @@ url-literal ui/src/components/AppFooter.tsx  # links the person opens in their b
 # listens, on the address they choose, and its page talks to that one server and nothing else (the CSP allows connect-src 'self').
 # Nothing here connects out.
 listener selfhost/src/main.rs  # the server's listener, on the address in MEOWNY_LISTEN
+url-literal selfhost/src/main.rs  # compared with a request's Origin header, never fetched; and addresses in its test
 listener selfhost/src/files.rs  # answers those requests with the page's files and the downloads
 fetch ui/src/api/served.ts  # the served page's commands, uploads and downloads, to its own server only (same origin)
