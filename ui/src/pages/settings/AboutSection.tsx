@@ -7,7 +7,7 @@ import { UPDATE_URL } from '../../components/AppFooter'
 import { Button } from '../../components/ui/button'
 import { Actions, Row, Rows } from './layout'
 
-const SERVER_COMMAND = 'git pull && docker compose up -d --build'
+const SERVER_COMMAND = 'docker compose pull && docker compose up -d'
 const INSTALL_COMMAND = 'curl -fsSL https://v1nc3t.github.io/meowNY/install.sh | sh'
 const STEPS = ['update.step1', 'update.step2', 'update.step3', 'update.step4'] as const
 

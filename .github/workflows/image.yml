@@ -1,0 +1,111 @@
+name: Docker image
+
+# Publishes the self-hosted server (docs/self-host.md) as ghcr.io/v1nc3t/meowny, for x86_64 and ARM (a Raspberry Pi, for example).
+#
+# The Release workflow runs it after every release. To publish the image of an existing release, or to try again after a failure:
+# Actions, Docker image, Run workflow (or `gh workflow run image.yml -f tag=v1.2.0`).
+#
+# Each version gets its own tag (1.2.0), and `latest` follows the latest release. <version>-amd64 and <version>-arm64 are the two
+# halves that the version's tag points to.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release to publish, for example v1.2.0'
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/v1nc3t/meowny
+  TAG: ${{ inputs.tag }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  # Each on a machine of its own kind: compiling Rust for ARM under emulation takes hours.
+  build:
+    name: build (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-latest }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    steps:
+      # Only what was released: a tag without a release (its build failed, or it is not on main) gets no image.
+      - name: The release exists
+        run: gh release view "$TAG" --json tagName --jq .tagName
+
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      # The labels tie the package to this repository. No provenance here: the attestation below covers the finished image.
+      - name: Build the image
+        run: |
+          docker build --provenance=false -t "$IMAGE:${TAG#v}-${{ matrix.arch }}" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=${TAG#v}" \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+            --label "org.opencontainers.image.licenses=AGPL-3.0-only" .
+
+      # As in ci.yml, on the very image that is pushed next.
+      - name: It starts and answers
+        run: |
+          docker run -d --name meowny -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true "$IMAGE:${TAG#v}-${{ matrix.arch }}"
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/app/dashboard | grep -q '<div id="root">'
+          curl -fsS -X POST -H 'X-Meowny: 1' http://127.0.0.1:8080/api/invoke/vault_status | grep -q '"not_set_up"'
+
+      - name: Server log
+        if: always()
+        run: docker logs meowny || true
+
+      - name: Push it
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:${TAG#v}-${{ matrix.arch }}"
+
+  # One name for both, so the same command works on either machine. Only when both were built and answered.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Publish the version, and latest if it is the latest release
+        id: image
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          tags=(-t "$IMAGE:${TAG#v}")
+          if [ "$(gh release view --json tagName --jq .tagName)" = "$TAG" ]; then tags+=(-t "$IMAGE:latest"); fi
+          docker buildx imagetools create "${tags[@]}" \
+            --annotation "index:org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --annotation "index:org.opencontainers.image.description=meowNY, self-hosted: your encrypted budget in a browser, from a machine you run" \
+            --annotation "index:org.opencontainers.image.version=${TAG#v}" \
+            --annotation "index:org.opencontainers.image.licenses=AGPL-3.0-only" \
+            "$IMAGE:${TAG#v}-amd64" "$IMAGE:${TAG#v}-arm64"
+          docker buildx imagetools inspect "$IMAGE:${TAG#v}"
+          echo "digest=$(docker buildx imagetools inspect "$IMAGE:${TAG#v}" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"
+
+      # Anyone can check that it was built here: gh attestation verify oci://ghcr.io/v1nc3t/meowny:latest --repo v1nc3t/meowNY
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true

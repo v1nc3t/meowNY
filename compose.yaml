@@ -5,8 +5,10 @@
 
 services:
   meowny:
+    # the latest release; to stay on one version, name it: ghcr.io/v1nc3t/meowny:1.2.0
+    image: ghcr.io/v1nc3t/meowny:latest
+    # only used to build it from the source instead: docker compose up -d --build
     build: .
-    image: meowny:latest
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"

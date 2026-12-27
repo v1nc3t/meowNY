@@ -71,8 +71,8 @@ const SECTIONS = [
       {
         t: 'ol',
         items: [
-          `Get the source: \`git clone ${REPO}.git\` and \`cd meowNY\`.`,
-          'Start it: `docker compose up -d`.',
+          `Make a folder called \`meowNY\` and save [compose.yaml](${REPO}/blob/main/compose.yaml) in it.`,
+          'In that folder, start it: `docker compose up -d`. To update it later: `docker compose pull && docker compose up -d`.',
           'Open `http://127.0.0.1:8080` and set it up. The passphrase is required: it signs you in from any browser.',
         ],
       },

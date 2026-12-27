@@ -11,6 +11,7 @@ name: Release
 #   Windows  meowNY_<v>_x64-setup.exe
 #   Android  meowNY_<v>_android.apk, signed with the release key from the repository secrets
 #   and      the meowny command line for Linux and Windows, SHA256SUMS, and a build attestation for every file
+#   Docker   ghcr.io/v1nc3t/meowny, the self-hosted server, once the release is out (image.yml)
 # The desktop installers are not signed yet, so Windows shows a SmartScreen warning the first time.
 on:
   workflow_dispatch:
@@ -362,7 +363,21 @@ jobs:
           | Linux | \`sudo apt install ./meowNY_${V}_amd64.deb\` (also puts \`meowny\` on the PATH), or make the AppImage executable and run it | Install the new file the same way |
           | Windows | Run \`meowNY_${V}_x64-setup.exe\`. The installer is not signed yet: on the SmartScreen warning choose *More info*, then *Run anyway* | Run the new installer |
           | Android | Open \`meowNY_${V}_android.apk\` on the phone | Add this repository to [Obtainium](https://github.com/ImranR98/Obtainium), or open the new APK |
+          | Docker | [Self-hosting](https://github.com/v1nc3t/meowNY/blob/main/docs/self-host.md), with \`ghcr.io/v1nc3t/meowny:${V}\` (ready about 20 minutes after the release) | \`docker compose pull && docker compose up -d\` |
 
           Check a download: \`sha256sum -c SHA256SUMS --ignore-missing\`, or \`gh attestation verify FILE --repo v1nc3t/meowNY\`.
           EOF
           gh release create "v${V}" dist/* --verify-tag --title "meowNY ${V}" --notes-file notes.md --generate-notes
+
+  # After the release, so a failed image holds nothing back: run "Docker image" again for the same tag.
+  image:
+    needs: [version, publish]
+    if: ${{ !failure() && !cancelled() }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/image.yml
+    with:
+      tag: v${{ needs.version.outputs.version }}

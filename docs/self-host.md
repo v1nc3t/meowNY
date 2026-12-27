@@ -6,26 +6,41 @@ person**. You open it in any browser instead of installing the desktop app.
 ## Run it
 
 ```sh
-git clone https://github.com/v1nc3t/meowNY.git
-cd meowNY
+mkdir meowNY && cd meowNY
+curl -fsSLO https://raw.githubusercontent.com/v1nc3t/meowNY/main/compose.yaml
 docker compose up -d
 ```
+
+This downloads the image `ghcr.io/v1nc3t/meowny`, for x86_64 and ARM (such as a Raspberry Pi with a 64-bit system).
 
 1. Open <http://127.0.0.1:8080>.
 2. Press **get started**, or **restore from a backup** to start from a desktop backup.
 3. Choose a passphrase. It is required: it opens the data and signs you in.
 4. Save the recovery key. **download** saves it as a text file.
 
-To update, run `git pull`, then `docker compose up -d --build`. The data stays in the `meowny-data` volume.
+To update, run `docker compose pull && docker compose up -d` in the same folder. The data stays in the `meowny-data` volume.
+
+`latest` is the latest release. To choose when a new version comes, put a version in `compose.yaml`: `ghcr.io/v1nc3t/meowny:1.2.0`.
 
 Without compose:
 
 ```sh
-docker build -t meowny .
 docker run -d --name meowny --restart unless-stopped \
   -p 127.0.0.1:8080:8080 -v meowny-data:/data -v meowny-backups:/backups \
-  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true meowny
+  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true ghcr.io/v1nc3t/meowny
 ```
+
+To check that an image was built from this repository: `gh attestation verify oci://ghcr.io/v1nc3t/meowny:latest --repo v1nc3t/meowNY`.
+
+### Build it yourself
+
+```sh
+git clone https://github.com/v1nc3t/meowNY.git
+cd meowNY
+docker compose up -d --build
+```
+
+To update, run `git pull`, then `docker compose up -d --build`.
 
 ## Reach it from other devices
 

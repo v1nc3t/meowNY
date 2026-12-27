@@ -170,6 +170,7 @@ const SECTIONS = [
           'The Linux `.deb` and AppImage, the Windows installer and a signed APK.',
           'The command line for Linux and Windows.',
           '`SHA256SUMS` and a build attestation per file.',
+          'After the release, the Docker image `ghcr.io/v1nc3t/meowny` for x86_64 and ARM. If only that fails: `gh workflow run image.yml -f tag=v<version>`.',
           'If a build fails, fix it and release the next patch version.',
         ],
       },

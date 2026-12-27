@@ -1,9 +1,10 @@
-# meowNY, self-hosted: the app served to a browser by `meowny-server` (docs/self-host.md).
+# meowNY, self-hosted: the app served to a browser by `meowny-server` (docs/self-host.md). Every release is published as
+# ghcr.io/v1nc3t/meowny (.github/workflows/image.yml). To build it yourself:
 #
 #   docker build -t meowny .
 #   docker run -d --name meowny -p 127.0.0.1:8080:8080 -v meowny-data:/data meowny
 #
-# Or `docker compose up -d` with the compose.yaml beside this file.
+# Or `docker compose up -d --build` with the compose.yaml beside this file.
 
 # --- the page --------------------------------------------------------------------------------------------------------------------
 FROM node:22-bookworm-slim AS page
