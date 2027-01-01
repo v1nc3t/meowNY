@@ -80,15 +80,8 @@ const SECTIONS = [
       { t: 'note', kind: 'warn', text: `**iPhone and Mac: not available yet.** The App Store and Google Play need paid developer accounts. [Support meowNY on Ko-fi](${SPONSOR}) to help.` },
       { t: 'p', text: 'Check a download with `sha256sum -c SHA256SUMS --ignore-missing`. To build meowNY yourself: [develop](develop.html).' },
       { t: 'h3', id: 'updates', text: 'Update' },
-      {
-        t: 'ol',
-        items: [
-          'Open **settings**. The footer shows your version and **check for updates**.',
-          `Press **check for updates**. Your browser opens [the latest release](${RELEASES}).`,
-          'If it is newer, install it the same way as the first time. Your data stays.',
-        ],
-      },
-      { t: 'p', text: 'On Linux and Windows the install line updates too: run it again ([install](#install)).' },
+      { t: 'p', text: 'On a computer, open **settings** › **about and updates** and press **update to the latest version** ([the steps](#update)). Running the install line again does the same ([install](#install)). Your data stays.' },
+      { t: 'p', text: `On Android, the button opens [the latest release](${RELEASES}): get the file that ends in \`.apk\` and open it.` },
       { t: 'p', text: 'meowNY never looks for updates by itself. On Android, [Obtainium](https://github.com/ImranR98/Obtainium) can fetch them.' },
       { t: 'h3', id: 'uninstall', text: 'Uninstall' },
       { t: 'p', text: 'One line removes meowNY and all of its data from a computer: the app, the `meowny` command line and its token, the data folder (records, documents, settings) and the key in the system keychain.' },
@@ -1096,7 +1089,7 @@ const SECTIONS = [
           ['A bill code', 'When you show or copy it: one friend\'s part of one bill, not encrypted'],
           ['Notifications', 'Due items by name on the computer. Debt reminders by count only'],
           ['The clipboard', 'The recovery key, a new token or a bill code, only when you press copy'],
-          ['A web page', 'When you press **check for updates** or another link in the footer. Your browser opens it. meowNY sends nothing'],
+          ['A web page', 'When you press a link in the footer, or the update button on the phone. Your browser opens it. meowNY sends nothing'],
         ],
       },
       {

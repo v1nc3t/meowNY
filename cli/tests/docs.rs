@@ -210,8 +210,10 @@ fn tour(app: &App) -> (Map<String, Value>, Vec<Value>) {
         true,
         None,
     );
-    t.example("budgets set", write, &format!("meowny budgets set --type expense --month 2026-12 --amount-limit 100.00 --category-id {pets}"), &["budgets", "set", "--type", "expense", "--month", "2026-12", "--amount-limit", "100.00", "--category-id", &pets], false, true, None);
-    t.example("budgets remove", write, &format!("meowny budgets remove --type expense --month 2027-01 --category-id {pets} --yes"), &["budgets", "remove", "--type", "expense", "--month", "2027-01", "--category-id", &pets, "--yes"], false, true, None);
+    // Both months are over: a change in a month that is over stays in that month, whatever the day the tour runs. (From the current month on it carries
+    // forward, so an example in a month to come would change once that month has passed.)
+    t.example("budgets set", write, &format!("meowny budgets set --type expense --month 2026-10 --amount-limit 100.00 --category-id {pets}"), &["budgets", "set", "--type", "expense", "--month", "2026-10", "--amount-limit", "100.00", "--category-id", &pets], false, true, None);
+    t.example("budgets remove", write, &format!("meowny budgets remove --type expense --month 2026-11 --category-id {pets} --yes"), &["budgets", "remove", "--type", "expense", "--month", "2026-11", "--category-id", &pets, "--yes"], false, true, None);
 
     // Accounts and transfers: money moved between your own accounts is never income or an expense.
     // A yes or no flag is on when it is given; to turn it off it takes an equals sign. A new rate changes what the card is worth in euro and no
@@ -353,7 +355,7 @@ fn tour(app: &App) -> (Map<String, Value>, Vec<Value>) {
     );
     let term = Tour::id(&t.data(
         write,
-        &["stashes", "create", "--name", "Fixed deposit", "--account-id", "2", "--kind", "deposit", "--interest-rate", "3.1", "--interest-period", "yearly", "--start-date", "2026-01-05", "--target-date", "2027-01-05"],
+        &["stashes", "create", "--name", "Fixed deposit", "--account-id", "2", "--kind", "deposit", "--interest-rate", "3.1", "--interest-period", "yearly", "--start-date", "2026-01-05", "--target-date", "2046-01-05"],
     ));
     t.data(write, &["stashes", "add", &term, "--amount", "1000.00", "--date", "2026-01-05"]);
     // a deposit takes no more money once it has matured, so its maturity is moved back to July after the money is in

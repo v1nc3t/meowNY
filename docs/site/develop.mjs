@@ -182,7 +182,7 @@ const SECTIONS = [
       },
       { t: 'code', label: 'both steps', text: 'keytool -genkeypair -v -keystore ~/meowny-release.keystore -alias meowny \\\n  -keyalg RSA -keysize 4096 -validity 10000 -storetype PKCS12\nbase64 -w0 ~/meowny-release.keystore | gh secret set ANDROID_KEYSTORE_BASE64\ngh secret set ANDROID_KEYSTORE_PASSWORD\ngh secret set ANDROID_KEY_ALIAS --body meowny' },
       { t: 'p', text: 'Not done yet:' },
-      { t: 'ul', items: ['Signed Windows installers (a paid certificate).', 'macOS and iPhone (both need a paid Apple account).', 'Updates from inside the desktop app.'] },
+      { t: 'ul', items: ['Signed Windows installers (a paid certificate).', 'macOS and iPhone (both need a paid Apple account).'] },
     ],
   },
   {
