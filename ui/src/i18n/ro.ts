@@ -337,6 +337,7 @@ export const ro: Messages = {
   'notify.body': '{count} scadente sau întârziate: {names}',
   'dashboard.savings': 'economii',
   'dashboard.savingsRate': 'rata economiilor',
+  'dashboard.versus': 'față de {before}',
   'dashboard.other': 'altele',
   'dashboard.emptyYear': 'nimic înregistrat în acest an.',
   'dashboard.perMonth': 'pe lună',

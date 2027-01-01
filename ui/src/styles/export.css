@@ -393,9 +393,17 @@ label.export-chip:has(input:disabled) {
     flex: 0 0 auto;
   }
 
+  /* The figures end clear of the scroll bar, whose track is as grey as the panel (Firefox paints it white otherwise). */
   .export-receipt {
     max-height: min(14rem, 28svh);
+    padding-right: var(--space-2);
     overflow: auto;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .export-receipt {
+      scrollbar-color: var(--muted-foreground) var(--muted);
+    }
   }
 
   .export-preview {

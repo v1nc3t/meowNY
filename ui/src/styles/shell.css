@@ -350,3 +350,13 @@ body:has(.app-shell.is-locked) {
   margin: calc(var(--edge) * -1) 0 0 calc(var(--edge) * -1);
   padding: var(--edge) var(--room) var(--edge) var(--edge);
 }
+
+/* The bar's own width (base.css) is part of that room and is kept on a page with nothing to scroll too. So every list ends under the end of the
+   header, and does not get narrower the day it is long enough to scroll. (Firefox draws a bar of its own width, often over the page: there the
+   room stays as it is above.) */
+@supports selector(::-webkit-scrollbar) and (scrollbar-gutter: stable) {
+  .app-shell:not(.is-phone) .app-main main > section > .tx-pane.wide {
+    padding-right: calc(var(--room) - 0.5rem);
+    scrollbar-gutter: stable;
+  }
+}

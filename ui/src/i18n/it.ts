@@ -339,6 +339,7 @@ export const it: Messages = {
   'notify.body': '{count} in scadenza o scadute: {names}',
   'dashboard.savings': 'risparmio',
   'dashboard.savingsRate': 'tasso di risparmio',
+  'dashboard.versus': 'rispetto a {before}',
   'dashboard.other': 'altre',
   'dashboard.emptyYear': 'niente di registrato quest’anno.',
   'dashboard.perMonth': 'al mese',

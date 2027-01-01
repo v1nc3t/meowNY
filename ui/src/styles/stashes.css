@@ -48,11 +48,11 @@
   --act: calc(2 * var(--control-sm) + 0.25rem);
   --meter: 12.5rem;
   --grip-room: calc(var(--icon) + 0.5rem);
-  --cols: minmax(19ch, 3fr) minmax(15ch, 1fr) 11ch var(--meter) 10ch 9.5ch minmax(15ch, 1fr) var(--act);
+  --cols: minmax(19ch, 3fr) minmax(15ch, 1fr) 11ch var(--meter) 10ch 9.5ch minmax(calc(15ch + var(--space-2)), 1fr) var(--act);
 }
 
 .card-list.stash-list.no-account {
-  --cols: minmax(19ch, 3fr) 11ch var(--meter) 10ch 9.5ch minmax(15ch, 1fr) var(--act);
+  --cols: minmax(19ch, 3fr) 11ch var(--meter) 10ch 9.5ch minmax(calc(15ch + var(--space-2)), 1fr) var(--act);
 }
 
 ul.card-list.stash-list > :is(li.card-item, li.list-head) {
@@ -64,6 +64,11 @@ ul.card-list.stash-list > li.card-item {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* The bar and the words of the status start after a figure that ends at their edge: a wider gap tells the two columns apart. */
+ul.card-list.stash-list > li > :is(.stash-meter, .head-meter, .stash-status, .head-status) {
+  padding-left: var(--space-2);
 }
 
 .stash-list .row-grip {
@@ -194,7 +199,7 @@ ul.card-list.stash-list.can-reorder > li.stash-total > .cell-name {
    account column the list starts one step in: it loses the date at 61.7em, where the one with an account has lost its account already. */
 @container (max-width: 71.5em) {
   ul.card-list.stash-list:where(:not(.no-account)) > :is(li.card-item, li.list-head) {
-    --cols: minmax(19ch, 3fr) minmax(15ch, 1fr) 11ch var(--meter) 10ch minmax(15ch, 1fr) var(--act);
+    --cols: minmax(19ch, 3fr) minmax(15ch, 1fr) 11ch var(--meter) 10ch minmax(calc(15ch + var(--space-2)), 1fr) var(--act);
   }
 
   ul.card-list.stash-list:where(:not(.no-account)) :is(.stash-when, .head-date) {
@@ -204,7 +209,7 @@ ul.card-list.stash-list.can-reorder > li.stash-total > .cell-name {
 
 @container (max-width: 65em) {
   ul.card-list.stash-list:where(:not(.no-account)) > :is(li.card-item, li.list-head) {
-    --cols: minmax(19ch, 3fr) 11ch var(--meter) 10ch minmax(15ch, 1fr) var(--act);
+    --cols: minmax(19ch, 3fr) 11ch var(--meter) 10ch minmax(calc(15ch + var(--space-2)), 1fr) var(--act);
   }
 
   ul.card-list.stash-list :is(.stash-account, .head-account) {
@@ -214,7 +219,7 @@ ul.card-list.stash-list.can-reorder > li.stash-total > .cell-name {
 
 @container (max-width: 61.7em) {
   ul.card-list.stash-list:where(.no-account) > :is(li.card-item, li.list-head) {
-    --cols: minmax(19ch, 3fr) 11ch var(--meter) 10ch minmax(15ch, 1fr) var(--act);
+    --cols: minmax(19ch, 3fr) 11ch var(--meter) 10ch minmax(calc(15ch + var(--space-2)), 1fr) var(--act);
   }
 
   ul.card-list.stash-list:where(.no-account) :is(.stash-when, .head-date) {
@@ -224,7 +229,7 @@ ul.card-list.stash-list.can-reorder > li.stash-total > .cell-name {
 
 @container (max-width: 55.3em) {
   ul.card-list.stash-list > :is(li.card-item, li.list-head) {
-    --cols: minmax(19ch, 3fr) 11ch var(--meter) minmax(15ch, 1fr) var(--act);
+    --cols: minmax(19ch, 3fr) 11ch var(--meter) minmax(calc(15ch + var(--space-2)), 1fr) var(--act);
   }
 
   ul.card-list.stash-list :is(.stash-goal, .head-target) {

@@ -100,6 +100,11 @@
   min-width: 0;
 }
 
+/* What the changes are measured against, after the period: it goes where the changes go (dashboard-grid.css). */
+.dash-before {
+  margin-left: 1ch;
+}
+
 /* The change from the month before: a small coloured value, green when it is good and red when it is bad. */
 .dash-delta {
   font-size: 0.75rem;
@@ -310,11 +315,12 @@
   font-size: 0.8125rem;
 }
 
+/* The rows start and end where the title line of their widget does. */
 .dash .dash-legend li {
   flex-direction: row;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.1875rem 0.375rem;
+  gap: var(--space-3);
+  padding: 0.1875rem 0;
   border-radius: var(--radius-sm);
 }
 
@@ -336,6 +342,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--foreground);
+}
+
+/* A name that leads to a page is as quiet as in the tables (debts-docs.css): a grey line, full when the pointer is on it. */
+.legend-name a {
+  text-decoration-color: var(--input);
+}
+
+@media (hover: hover) {
+  .legend-name a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 /* The name cuts its end short, and with it the ring of a link in it: the ring goes inside. */
@@ -388,7 +405,6 @@
   align-items: center;
   gap: 0.5rem;
   margin: 0 0 0.375rem;
-  padding: 0 0.5rem;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--foreground);
@@ -426,7 +442,7 @@
   grid-template-columns: minmax(0, 1fr) auto auto minmax(6rem, 1.5fr);
   align-items: center;
   gap: 0 0.75rem;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0;
   border-radius: var(--radius-sm);
 }
 

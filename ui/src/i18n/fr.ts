@@ -339,6 +339,7 @@ export const fr: Messages = {
   'notify.body': '{count} à payer ou en retard : {names}',
   'dashboard.savings': 'épargne',
   'dashboard.savingsRate': 'taux d’épargne',
+  'dashboard.versus': 'contre {before}',
   'dashboard.other': 'autres',
   'dashboard.emptyYear': 'rien d’enregistré cette année.',
   'dashboard.perMonth': 'par mois',

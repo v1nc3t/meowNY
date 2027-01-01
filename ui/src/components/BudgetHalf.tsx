@@ -7,7 +7,6 @@ import Icon from './NavIcon'
 import { MeterBar } from './StashParts'
 import { IconAction, PanelActions, Row, TapRow } from './RowParts'
 import { Button } from './ui/button'
-import { CardTitle } from './ui/card'
 import { EmptyState } from './ui/Pixel'
 import { useOpenRow } from '../hooks/useOpenRow'
 import { useProfile } from '../hooks/profile'
@@ -87,7 +86,7 @@ export default function BudgetHalf({
   })
   return (
     <section className="budget-half" data-side={type}>
-      {hideTitle ? null : <CardTitle>{t(type === 'EXPENSE' ? 'budgets.expenses' : 'budgets.income')}</CardTitle>}
+      {hideTitle ? null : <h2 className="acct-group">{t(type === 'EXPENSE' ? 'budgets.expenses' : 'budgets.income')}</h2>}
       {phone && ready ? summary : null}
       {!phone && ready ? (
         // one list for the side's whole and its categories, so the amounts line up; the whole has no `data-reorder-id`, so it stays where it is
@@ -236,7 +235,7 @@ function BudgetSummary({
       <div className="cat-strip">
         <dl>
           <div>
-            <dt>{label}</dt>
+            <dt title={label}>{t('budgets.colBudget')}</dt>
             <dd>{amount}</dd>
           </div>
           <div>

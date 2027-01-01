@@ -339,6 +339,7 @@ export const pt: Messages = {
   'notify.body': '{count} a vencer ou em atraso: {names}',
   'dashboard.savings': 'poupança',
   'dashboard.savingsRate': 'taxa de poupança',
+  'dashboard.versus': 'face a {before}',
   'dashboard.other': 'outras',
   'dashboard.emptyYear': 'nada registrado este ano.',
   'dashboard.perMonth': 'por mês',

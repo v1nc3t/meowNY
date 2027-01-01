@@ -340,6 +340,7 @@ export const de: Messages = {
   'notify.body': '{count} fällig oder überfällig: {names}',
   'dashboard.savings': 'ersparnis',
   'dashboard.savingsRate': 'sparquote',
+  'dashboard.versus': 'ggü. {before}',
   'dashboard.other': 'sonstige',
   'dashboard.emptyYear': 'dieses jahr nichts erfasst.',
   'dashboard.perMonth': 'pro monat',

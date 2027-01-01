@@ -352,6 +352,7 @@ export const en = {
   'notify.body': '{count} due or overdue: {names}',
   'dashboard.savings': 'savings',
   'dashboard.savingsRate': 'savings rate',
+  'dashboard.versus': 'vs {before}',
   'dashboard.other': 'other',
   'dashboard.emptyYear': 'nothing recorded this year.',
   'dashboard.perMonth': 'per month',

@@ -8,7 +8,6 @@ import MonthNav from '../components/MonthNav'
 import { ListGroup, PanelActions, TapRow } from '../components/RowParts'
 import SectionTabs from '../components/SectionTabs'
 import { Button } from '../components/ui/button'
-import { CardTitle } from '../components/ui/card'
 import { useToday } from '../api/today'
 import { useMoneySettings, type MoneySettings } from '../hooks/useMoneySettings'
 import { useBudgets } from '../hooks/useBudgets'
@@ -205,7 +204,7 @@ function CategoriesView({ settings, thisMonth }: { settings: MoneySettings; this
           <div className="budget-split">{halves}</div>
           {history && history.length > 0 ? (
             <section className="budget-history">
-              <CardTitle>{t('budgets.history')}</CardTitle>
+              <h2 className="acct-group">{t('budgets.history')}</h2>
               {historyList}
             </section>
           ) : null}

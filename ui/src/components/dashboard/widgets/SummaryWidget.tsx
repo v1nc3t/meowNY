@@ -4,6 +4,7 @@ import { changePercent, savingsRateText } from '../../../pages/dashboardMath'
 import { usePeriodRange, useWidget } from '../context'
 import { filterKey, loadTotals, useData } from '../data'
 import { useFilter } from '../filter'
+import { previousRange } from '../../../lib/dashboardPeriod'
 import { rangeLabel } from '../format'
 import WidgetFrame from '../WidgetFrame'
 
@@ -34,8 +35,16 @@ export default function SummaryWidget() {
   const range = usePeriodRange()
   const { filter, ready } = useFilter()
   const totals = useData(`${range.from}:${range.to}:${filterKey(filter)}`, () => loadTotals(range, filter), ready)
+  const compared = totals && (['income', 'expense', 'savings'] as const).some((key) => changePercent(totals.now[key], totals.before[key]) !== null)
   return (
-    <WidgetFrame aside={<span className="dash-aside">{rangeLabel(range, language)}</span>}>
+    <WidgetFrame
+      aside={
+        <span className="dash-aside">
+          {rangeLabel(range, language)}
+          {compared ? <span className="dash-before">{t('dashboard.versus', { before: rangeLabel(previousRange(range), language) })}</span> : null}
+        </span>
+      }
+    >
       {totals ? (
         <div className="dash-stats">
           <Stat label={t('common.income')} value={totals.now.income} before={totals.before.income} good="up" />

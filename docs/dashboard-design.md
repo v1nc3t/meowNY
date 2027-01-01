@@ -48,7 +48,7 @@ Each has a minimum and maximum size; the default size in bold.
 
 | Widget | What it shows | Settings | Sizes (desktop) |
 |---|---|---|---|
-| month summary | income, expense, savings, savings rate, each with its change | period, account | 6–12 × 1, **12×1** |
+| month summary | income, expense, savings, each with its change from the period before (named in the title line), and the savings rate | period, account | 6–12 × 1, **12×1** |
 | trend | income, expense and savings by month, as lines | period, account, category | 6–12 × 2–3, **12×2** |
 | cash flow | money in and out by month, as bars | period, account | 6–12 × 2, **6×2** |
 | net worth | in accounts, debts, friends, net worth | — | 4–6 × 1–2, **6×1** |

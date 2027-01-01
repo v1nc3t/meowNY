@@ -339,6 +339,7 @@ export const es: Messages = {
   'notify.body': '{count} vencidas o por vencer: {names}',
   'dashboard.savings': 'ahorro',
   'dashboard.savingsRate': 'tasa de ahorro',
+  'dashboard.versus': 'frente a {before}',
   'dashboard.other': 'otras',
   'dashboard.emptyYear': 'nada registrado este año.',
   'dashboard.perMonth': 'al mes',
