@@ -138,9 +138,16 @@ jobs:
 
   # The self-hosted server's image: it builds, starts read-only with no capabilities, serves the page and answers a command.
   server-image:
+    name: server-image (${{ matrix.arch }})
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-latest }
+          - { arch: arm64, os: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@v4
 
@@ -265,17 +272,25 @@ jobs:
         with:
           tool: cargo-audit
 
+      # From the root, where .cargo/audit.toml says which advisories do not concern the apps, and why.
       - name: cargo audit (app)
-        working-directory: src-tauri
-        run: cargo audit
+        run: cargo audit --file src-tauri/Cargo.lock
 
       - name: cargo audit (command line)
-        working-directory: cli
-        run: cargo audit
+        run: cargo audit --file cli/Cargo.lock
 
       - name: cargo audit (self-hosted server)
-        working-directory: selfhost
-        run: cargo audit
+        run: cargo audit --file selfhost/Cargo.lock
+
+      # The reason for what audit.toml leaves out: the day one of them is compiled into an app, this fails.
+      - name: The crates it leaves out are in no app
+        run: |
+          for app in src-tauri cli selfhost; do
+            for crate in zbus@4.4.0 zvariant@4.2.0; do
+              found=$(cargo tree --locked --quiet --manifest-path "$app/Cargo.toml" --target all -e all -i "$crate")
+              if [ -n "$found" ]; then echo "$app is built with $crate:"; echo "$found"; exit 1; fi
+            done
+          done
 
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2

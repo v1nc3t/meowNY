@@ -1,0 +1,12 @@
+# What `cargo audit` leaves out (run it from this folder: `cargo audit --file src-tauri/Cargo.lock`).
+#
+# All four are about zbus 4.4.0 and zvariant 4.2.0. `keyring` 3 names them for a way to reach the keychain that meowNY does not use (it
+# uses `sync-secret-service`, on libdbus), so they are in the lock files and in none of the programs. CI checks that it stays so. The
+# zbus 5 that the desktop app does use is a fixed version.
+[advisories]
+ignore = [
+    "RUSTSEC-2026-0724",
+    "RUSTSEC-2026-0740",
+    "RUSTSEC-2026-0741",
+    "RUSTSEC-2026-0752",
+]

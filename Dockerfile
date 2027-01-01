@@ -21,10 +21,13 @@ RUN MEOWNY_SERVED=1 npm run build --workspace ui
 # --- the server ------------------------------------------------------------------------------------------------------------------
 FROM rust:1-bookworm AS server
 # Tauri's system libraries, as in CI: the server runs the app's commands through Tauri, though it never opens a window.
+# lld leaves out the libraries the finished program never calls, WebKit above all, so the image below does without them. Rust uses it by
+# itself on x86_64 only; on ARM the GNU linker would keep them, and the server would not start.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev pkg-config \
+ && apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev lld pkg-config \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
+ENV RUSTFLAGS="-C link-arg=-fuse-ld=lld"
 COPY src-tauri src-tauri
 # the app holds its installer, for its update button
 COPY scripts scripts
