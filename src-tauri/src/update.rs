@@ -128,13 +128,20 @@ pub fn update_after_exit(this: &std::path::Path, folder: &std::path::Path) -> st
         .map(drop)
 }
 
-/// The byte order mark at the start tells Windows PowerShell that the file is UTF-8 (a user's folder can have any name).
+/// The byte order mark at the start tells Windows PowerShell that the file is UTF-8 (a user's folder can have any name). PowerShell ends
+/// a single-quoted text at a curly single quote as well as at a straight one, so each of them is doubled.
 #[cfg(any(windows, test))]
 fn windows_script(pid: u32, app: &str) -> String {
+    let mut quoted = String::with_capacity(app.len());
+    for c in app.chars() {
+        if matches!(c, '\'' | '\u{2018}'..='\u{201b}') {
+            quoted.push(c);
+        }
+        quoted.push(c);
+    }
     format!(
-        "\u{feff}Wait-Process -Id {pid} -ErrorAction SilentlyContinue\ntry {{\n{}\n}} catch {{\n  Write-Host $_ -ForegroundColor Red\n  Read-Host 'meowNY was not updated. Press Enter to open it again'\n}}\nStart-Process -FilePath '{}'\nRemove-Item -LiteralPath $PSCommandPath\n",
-        include_str!("../../scripts/install.ps1"),
-        app.replace('\'', "''")
+        "\u{feff}Wait-Process -Id {pid} -ErrorAction SilentlyContinue\ntry {{\n{}\n}} catch {{\n  Write-Host $_ -ForegroundColor Red\n  Read-Host 'meowNY was not updated. Press Enter to open it again'\n}}\nStart-Process -FilePath '{quoted}'\nRemove-Item -LiteralPath $PSCommandPath\n",
+        include_str!("../../scripts/install.ps1")
     )
 }
 
@@ -170,5 +177,9 @@ mod tests {
         let script = windows_script(42, "C:\\Users\\O'Brien\\meowNY.exe");
         assert!(script.starts_with("\u{feff}Wait-Process -Id 42 "));
         assert!(script.contains("Start-Process -FilePath 'C:\\Users\\O''Brien\\meowNY.exe'"));
+        for curly in ['\u{2018}', '\u{2019}', '\u{201a}', '\u{201b}'] {
+            let script = windows_script(42, &format!("C:\\Users\\O{curly}; calc #\\meowNY.exe"));
+            assert!(script.contains(&format!("-FilePath 'C:\\Users\\O{curly}{curly}; calc #\\meowNY.exe'")), "{curly}");
+        }
     }
 }

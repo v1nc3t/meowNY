@@ -111,7 +111,7 @@ mod tests {
         std::fs::write(&a_file, "x").unwrap();
         assert!(msg(&format!("{a_file}/export.json"), "json").contains("does not exist"), "a file is not a folder");
         // What the dialog could be made to misread.
-        for bad in ["\n", "\r", "\u{0}", "\u{1b}[31m", "\u{202e}", "\u{2066}", "\u{200f}", "\u{feff}"] {
+        for bad in ["\n", "\r", "\u{0}", "\u{1b}[31m", "\u{202e}", "\u{2066}", "\u{200f}", "\u{feff}", "\u{2028}", "\u{2029}"] {
             let text = at(&d, &format!("a{bad}b.json"));
             assert!(msg(&text, "json").contains("plain text"), "{bad:?}");
         }

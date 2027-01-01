@@ -19,15 +19,9 @@ pub fn text(code: &str) -> Result<String, AppError> {
     ))
 }
 
-/// Writes the file readable by the owner only.
+/// Writes the file readable by the owner only, from its first byte: nobody else can open it while it is being written.
 pub fn write(path: &Path, text: &str) -> Result<(), AppError> {
-    std::fs::write(path, text).map_err(|_| AppError::Internal)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).map_err(|_| AppError::Internal)?;
-    }
-    Ok(())
+    crate::backup::write_file(path, text.as_bytes())
 }
 
 #[cfg(test)]
@@ -67,6 +61,15 @@ mod tests {
         {
             use std::os::unix::fs::PermissionsExt;
             assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+            // a file that is already there and open to all is replaced by a private one, not written into
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+            let mut already_open = std::fs::File::open(&path).unwrap();
+            let newer = RecoveryKey::generate().unwrap().to_display();
+            write(&path, &text(&newer).unwrap()).unwrap();
+            assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+            let mut seen = String::new();
+            std::io::Read::read_to_string(&mut already_open, &mut seen).unwrap();
+            assert!(!seen.contains(&newer));
         }
     }
 }

@@ -20,7 +20,7 @@ This downloads the image `ghcr.io/v1nc3t/meowny`, for x86_64 and ARM (such as a 
 
 To update, run `docker compose pull && docker compose up -d` in the same folder. The data stays in the `meowny-data` volume.
 
-`latest` is the latest release. To choose when a new version comes, put a version in `compose.yaml`: `ghcr.io/v1nc3t/meowny:1.2.0`.
+`latest` is the latest release. To choose when a new version comes, put a version in `compose.yaml`: `ghcr.io/v1nc3t/meowny:1.3.0`.
 
 Without compose:
 
@@ -88,6 +88,7 @@ All are environment variables. The image sets the first four.
 - **The passphrase is the login.** Unlocking gives the browser a session cookie (HttpOnly, SameSite=Strict). Each browser signs in
   with the passphrase, even when the data is already open in another one.
 - **A lock signs everyone out.** **lock**, the idle lock (**settings** › **app lock**) and deleting all data end every session.
+- **A browser nobody uses is signed out** after the time of the idle lock, even while you use meowNY in another one.
 - **Files go through the browser.** Exports, backups, the recovery key and document copies download. To restore a backup, you pick
   the file in the browser. **open** on a document downloads a copy.
 - **Scheduled backups** go to `MEOWNY_BACKUP_DIR`. Mount a volume on another disk there.

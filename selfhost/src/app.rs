@@ -2,7 +2,8 @@
 //!
 //! One person, one set of data. The data's passphrase is the login: opening the data (or checking the passphrase, when it is open
 //! already) gives a browser a session. Any lock, by a person, by the idle timer or by deleting everything, ends every session, so
-//! a browser that was left signed in cannot outlast the lock.
+//! a browser that was left signed in cannot outlast the lock. Nor can it stay signed in while somebody uses the app in another
+//! browser: a session in which nobody did anything for the time of the idle lock ends too.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -117,7 +118,7 @@ impl Outcome {
 pub struct App {
     webview: WebviewWindow<MockRuntime>,
     vault: Arc<Vault>,
-    /// Session token to when it was last used.
+    /// Session token to when the person last did something in that browser. What the page asks on its own does not count.
     sessions: Mutex<HashMap<String, Instant>>,
     /// One passphrase is checked at a time.
     login: Mutex<()>,
@@ -130,6 +131,13 @@ pub struct App {
 
 fn guard<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Ends the sessions in which nobody did anything for `limit_secs` (0: the idle lock is off, and they stay).
+fn end_idle(sessions: &mut HashMap<String, Instant>, limit_secs: u32, now: Instant) {
+    if limit_secs > 0 {
+        sessions.retain(|_, active| now.saturating_duration_since(*active) < Duration::from_secs(limit_secs.into()));
+    }
 }
 
 fn is_command_name(name: &str) -> bool {
@@ -201,19 +209,12 @@ impl App {
         open
     }
 
-    /// Whether this browser is signed in, and the data open. Using a session keeps it.
+    /// Whether this browser is signed in, and the data open.
     pub fn signed_in(&self, session: Option<&str>) -> bool {
         if !self.forget_if_closed() {
             return false;
         }
-        let Some(session) = session else { return false };
-        match guard(&self.sessions).get_mut(session) {
-            Some(used) => {
-                *used = Instant::now();
-                true
-            }
-            None => false,
-        }
+        session.is_some_and(|session| guard(&self.sessions).contains_key(session))
     }
 
     /// Before the data is set up anyone may send in a backup, to start from it.
@@ -225,7 +226,7 @@ impl App {
         let token = served::random_name().ok()?;
         let mut sessions = guard(&self.sessions);
         if sessions.len() >= MAX_SESSIONS {
-            if let Some(oldest) = sessions.iter().min_by_key(|(_, used)| **used).map(|(token, _)| token.clone()) {
+            if let Some(oldest) = sessions.iter().min_by_key(|(_, active)| **active).map(|(token, _)| token.clone()) {
                 sessions.remove(&oldest);
             }
         }
@@ -233,9 +234,13 @@ impl App {
         Some(token)
     }
 
+    /// Locks the data when nobody did anything for the time of the idle lock, and signs out the browsers in which nobody did.
     pub fn lock_if_idle(&self) {
-        if self.vault.lock_if_idle(Instant::now()) {
+        let now = Instant::now();
+        if self.vault.lock_if_idle(now) {
             guard(&self.sessions).clear();
+        } else if let Ok(prefs) = self.vault.lock_prefs() {
+            end_idle(&mut guard(&self.sessions), prefs.lock_after_secs, now);
         }
     }
 
@@ -248,6 +253,12 @@ impl App {
             return Outcome::code("invalid_input");
         }
         let signed_in = self.signed_in(session);
+        // the page sends this when a key is pressed or the pointer moves, never on its own
+        if command == "touch_activity" {
+            if let Some(active) = guard(&self.sessions).get_mut(session.unwrap_or_default()) {
+                *active = Instant::now();
+            }
+        }
         let outcome = match command {
             // Open data is locked as far as a browser without a session can tell.
             "vault_status" if !signed_in && self.vault.status() == VaultStatus::Unlocked => Outcome::of(Ok(Value::from("locked"))),
@@ -338,6 +349,19 @@ mod tests {
         assert!(Place::take(&count).is_none());
         places.pop();
         assert!(Place::take(&count).is_some(), "a refused try holds no place");
+    }
+
+    #[test]
+    fn a_browser_left_signed_in_is_signed_out_while_another_is_used() {
+        let start = Instant::now();
+        let later = start + Duration::from_secs(300);
+        let both = || HashMap::from([("left".to_string(), start), ("used".to_string(), start + Duration::from_secs(1))]);
+        let mut sessions = both();
+        end_idle(&mut sessions, 300, later);
+        assert_eq!(sessions.keys().collect::<Vec<_>>(), ["used"]);
+        let mut sessions = both();
+        end_idle(&mut sessions, 0, later);
+        assert_eq!(sessions.len(), 2, "no idle lock, no idle sign-out");
     }
 
     #[test]
