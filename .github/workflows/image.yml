@@ -94,12 +94,8 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           tags=(-t "$IMAGE:${TAG#v}")
           if [ "$(gh release view --json tagName --jq .tagName)" = "$TAG" ]; then tags+=(-t "$IMAGE:latest"); fi
-          docker buildx imagetools create "${tags[@]}" \
-            --annotation "index:org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
-            --annotation "index:org.opencontainers.image.description=meowNY, self-hosted: your encrypted budget in a browser, from a machine you run" \
-            --annotation "index:org.opencontainers.image.version=${TAG#v}" \
-            --annotation "index:org.opencontainers.image.licenses=AGPL-3.0-only" \
-            "$IMAGE:${TAG#v}-amd64" "$IMAGE:${TAG#v}-arm64"
+          # no --annotation: a list of images in Docker's own format takes none, and each image has its labels (above)
+          docker buildx imagetools create "${tags[@]}" "$IMAGE:${TAG#v}-amd64" "$IMAGE:${TAG#v}-arm64"
           docker buildx imagetools inspect "$IMAGE:${TAG#v}"
           echo "digest=$(docker buildx imagetools inspect "$IMAGE:${TAG#v}" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"
 
