@@ -38,6 +38,8 @@ jobs:
       contents: read
       packages: write
     strategy:
+      # one that fails does not stop the other, so only the failed one has to run again
+      fail-fast: false
       matrix:
         include:
           - { arch: amd64, os: ubuntu-latest }
@@ -75,7 +77,14 @@ jobs:
       - name: Push it
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:${TAG#v}-${{ matrix.arch }}"
+          # the registry sometimes loses a piece on the way ("unknown blob"); what arrived is not sent again
+          for attempt in 1 2 3; do
+            docker push "$IMAGE:${TAG#v}-${{ matrix.arch }}" && exit 0
+            [ "$attempt" = 3 ] && break
+            echo "::warning::Pushing the image failed (try $attempt of 3); trying again in $((attempt * 20)) seconds"
+            sleep $((attempt * 20))
+          done
+          exit 1
 
   # One name for both, so the same command works on either machine. Only when both were built and answered.
   publish:
